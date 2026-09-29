@@ -6,7 +6,7 @@ import { useCartStore } from '@/stores/cart'
 import { useToastStore } from '@/stores/toast'
 import { STORE } from '@/config/store'
 import { formatPrice, formatInstallment } from '@/utils/format'
-import { productThumbSrcSet } from '@/data/images'
+import { srcSetFor } from '@/data/images'
 import { buildWhatsAppOrder, openWhatsApp } from '@/utils/whatsapp'
 
 export function CartDrawer() {
@@ -101,7 +101,7 @@ export function CartDrawer() {
                         <img
                           src={product.thumbnail}
                           alt={product.name}
-                          srcSet={productThumbSrcSet(product.slug)}
+                          srcSet={srcSetFor(product.thumbnail)}
                           sizes="64px"
                           className="h-16 w-12 shrink-0 rounded-xl object-cover"
                           loading="lazy"

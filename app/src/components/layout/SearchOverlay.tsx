@@ -5,7 +5,7 @@ import { Search } from 'lucide-react'
 import { PRODUCTS } from '@/data/products'
 import { SUBCATEGORIES } from '@/config/navigation'
 import { formatPrice } from '@/utils/format'
-import { productThumbSrcSet } from '@/data/images'
+import { srcSetFor } from '@/data/images'
 import type { Product } from '@/types'
 import { cn } from '@/utils/cn'
 
@@ -137,7 +137,7 @@ export function SearchOverlay({ onClose }: SearchOverlayProps) {
                     <img
                       src={p.thumbnail}
                       alt=""
-                      srcSet={productThumbSrcSet(p.slug)}
+                      srcSet={srcSetFor(p.thumbnail)}
                       sizes="48px"
                       className="h-10 w-10 rounded-lg object-cover"
                     />
@@ -180,7 +180,7 @@ export function SearchOverlay({ onClose }: SearchOverlayProps) {
                     <img
                       src={p.thumbnail}
                       alt=""
-                      srcSet={productThumbSrcSet(p.slug)}
+                      srcSet={srcSetFor(p.thumbnail)}
                       sizes="56px"
                       className="h-12 w-12 rounded-lg object-cover"
                     />

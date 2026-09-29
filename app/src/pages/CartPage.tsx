@@ -5,7 +5,7 @@ import { Minus, Plus, ShoppingBag, Trash2, MessageCircle } from 'lucide-react'
 import { useCartStore } from '@/stores/cart'
 import { STORE } from '@/config/store'
 import { formatPrice, formatInstallment } from '@/utils/format'
-import { productThumbSrcSet } from '@/data/images'
+import { srcSetFor } from '@/data/images'
 import { buildWhatsAppOrder, openWhatsApp } from '@/utils/whatsapp'
 import { usePageMeta } from '@/hooks/usePageMeta'
 
@@ -61,7 +61,7 @@ export function CartPage() {
                   <img
                     src={product.thumbnail}
                     alt={product.name}
-                    srcSet={productThumbSrcSet(product.slug)}
+                    srcSet={srcSetFor(product.thumbnail)}
                     sizes="112px"
                     className="h-20 w-20 rounded-xl object-cover md:h-24 md:w-24"
                     loading="lazy"

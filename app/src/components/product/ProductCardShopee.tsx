@@ -8,7 +8,7 @@ import { useQuickViewStore } from '@/stores/quickView'
 import { useToastStore } from '@/stores/toast'
 import { useReviewsStore } from '@/stores/reviews'
 import { formatPrice } from '@/utils/format'
-import { productThumbSrcSet } from '@/data/images'
+import { srcSetFor } from '@/data/images'
 import { Badge } from '../ui/Badge'
 import { cn } from '@/utils/cn'
 
@@ -80,7 +80,7 @@ export function ProductCardShopee({ product, index = 0, compact = false }: Produ
             src={product.thumbnail}
             alt={product.name}
             loading="lazy"
-            srcSet={productThumbSrcSet(product.slug)}
+            srcSet={srcSetFor(product.thumbnail)}
             sizes={compact ? '(min-width: 1280px) 220px, (min-width: 1024px) 240px, (min-width: 640px) 160px, 140px' : '(min-width: 1280px) 280px, (min-width: 1024px) 300px, (min-width: 640px) 180px, 160px'}
             className={cn(
               'h-full w-full object-cover transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]',

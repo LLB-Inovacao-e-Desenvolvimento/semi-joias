@@ -6,6 +6,24 @@ export const unsplash = (id: PhotoId, w: number, q = 62): string =>
 export const imgSrcSet = (id: PhotoId, widths: number[] = [400, 800]): string =>
   widths.map((w) => `${unsplash(id, w)} ${w}w`).join(', ')
 
+// Only URLs literally produced by `unsplash()` can be safely widened into a srcSet.
+// Anything else (data URL, other host, relative path) returns undefined so the caller
+// keeps the stored `src` untouched and never gets a srcSet pointing at another image.
+// The stored width is always kept as a candidate, so the browser can never discard `src`.
+const UNSPLASH_URL_PATTERN =
+  /^https:\/\/images\.unsplash\.com\/(photo-[a-z0-9-]+)\?auto=format&fit=crop&crop=entropy&w=(\d+)&q=(\d+)$/
+
+export const srcSetFor = (src: string | undefined | null, widths: number[] = [400, 800]): string | undefined => {
+  const match = src ? UNSPLASH_URL_PATTERN.exec(src) : null
+  if (!match) return undefined
+  const [, id, srcWidth, quality] = match
+  const candidates = new Set([...widths, Number(srcWidth)])
+  return [...candidates]
+    .sort((a, b) => a - b)
+    .map((w) => `${unsplash(id, w, Number(quality))} ${w}w`)
+    .join(', ')
+}
+
 export const heroSrcSet = imgSrcSet('photo-1617038220319-276d3cfab638', [800, 1200, 1600])
 export const heroImg = unsplash('photo-1617038220319-276d3cfab638', 1600, 70)
 
@@ -92,13 +110,14 @@ export const PRODUCT_PHOTOS: Record<string, PhotoId[]> = {
 }
 
 export const productImages = (slug: string, w: number): string[] => {
-  const ids = PRODUCT_PHOTOS[slug] ?? PRODUCT_PHOTOS['anel-solitario-ouro-18k']
+  const ids = PRODUCT_PHOTOS[slug]
+  if (!ids || ids.length === 0) return []
   return ids.map((id) => unsplash(id, w))
 }
 
-export const productThumb = (slug: string): string => unsplash(PRODUCT_PHOTOS[slug]?.[0] ?? 'photo-1605100804763-247f67b3557e', 400)
-
-export const productThumbSrcSet = (slug: string): string =>
-  imgSrcSet(PRODUCT_PHOTOS[slug]?.[0] ?? 'photo-1605100804763-247f67b3557e')
+export const productThumb = (slug: string): string => {
+  const id = PRODUCT_PHOTOS[slug]?.[0]
+  return id ? unsplash(id, 400) : ''
+}
 
 export const ABOUT_IMG = unsplash('photo-1611652022419-a9419f74343d', 900, 65)

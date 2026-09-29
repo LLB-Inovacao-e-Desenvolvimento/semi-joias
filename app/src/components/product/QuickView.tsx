@@ -7,7 +7,7 @@ import { useCartStore } from '@/stores/cart'
 import { useFavoritesStore } from '@/stores/favorites'
 import { useToastStore } from '@/stores/toast'
 import { formatPrice } from '@/utils/format'
-import { productThumbSrcSet } from '@/data/images'
+import { srcSetFor } from '@/data/images'
 import { Badge } from '../ui/Badge'
 import { cn } from '@/utils/cn'
 
@@ -76,7 +76,7 @@ export function QuickView() {
               <img
                 src={product.thumbnail}
                 alt={product.name}
-                srcSet={productThumbSrcSet(product.slug)}
+                srcSet={srcSetFor(product.thumbnail)}
                 sizes="(min-width: 768px) 45vw, 90vw"
                 className="aspect-square w-full object-cover"
               />

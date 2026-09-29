@@ -8,7 +8,7 @@ import { useQuickViewStore } from '@/stores/quickView'
 import { useReviewsStore } from '@/stores/reviews'
 import { useToastStore } from '@/stores/toast'
 import { formatPrice } from '@/utils/format'
-import { productThumbSrcSet } from '@/data/images'
+import { srcSetFor } from '@/data/images'
 import { Badge } from '../ui/Badge'
 import { Stars } from '../ui/Stars'
 import { cn } from '@/utils/cn'
@@ -75,7 +75,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
             src={product.thumbnail}
             alt={product.name}
             loading="lazy"
-            srcSet={productThumbSrcSet(product.slug)}
+            srcSet={srcSetFor(product.thumbnail)}
             sizes="(min-width: 1024px) 250px, (min-width: 640px) 30vw, 45vw"
             className={cn(
               'h-full w-full object-cover transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.06]',
