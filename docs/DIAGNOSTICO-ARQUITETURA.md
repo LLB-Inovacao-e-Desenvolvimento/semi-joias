@@ -22,11 +22,11 @@
 
 1. Leitura integral de `app/src/` (98 arquivos `.ts`/`.tsx`).
 2. Construção do grafo de importações completo (resolução de alias `@/` e relativos).
-3. Análise de alcançabilidade a partir de `src/main.tsx` — 92 de 98 arquivos alcançáveis, 6 órfãos.
+3. Análise de alcançabilidade a partir de `src/main.tsx` — 94 de 98 arquivos alcançáveis, 4 órfãos. **Corrigido na FASE 0:** a primeira versão deste documento usou busca de `import` estático e reportou 6 órfãos. `three/HeroScene.tsx` e `three/ProductScene.tsx` **são alcançáveis** via `React.lazy(() => import(...))` (`GoldRing3D.tsx:4` e `Product3DSection.tsx:24`). O build real da FASE 0 emitiu chunks para ambos, confirmando.
 4. `grep` por `fetch(`, `axios`, `XMLHttpRequest`, `import.meta.env`, `@ts-nocheck`, `localStorage.*`.
 5. Enumeração de todas as chaves de `localStorage` e de todos os stores Zustand.
 6. Leitura de `docs/` (5 documentos), `plan/` (6 documentos), `README.md`, `README-INSTALACAO.md`, `start.bat`, `start.sh`, `vercel.json`, `vite.config.ts`, `tsconfig.*`, `.env.example`, `.gitignore`, `.oxlintrc.json`, inventário de `dist/`.
-7. Verificação criptográfica dos hashes de senha embutidos, por cálculo独立 de PBKDF2-SHA256/100.000 iterações com os salts presentes no código.
+7. Verificação criptográfica dos hashes de senha embutidos, por cálculo independente de PBKDF2-SHA256/100.000 iterações com os salts presentes no código.
 
 ---
 
@@ -35,8 +35,8 @@
 | # | Pergunta | Resposta curta | Classificação |
 |---|---|---|---|
 | 1 | Qual é a arquitetura real? | SPA React 19 client-side, **sem backend**, persistência total em `localStorage`, sincronização intra-navegador, deploy estático (Vercel) **ou** servidor local (`vite preview`) | CONFIRMADO |
-| 2 | Quais módulos são realmente utilizados? | 92 de 98. Stores vivos: `app`, `cart`, `favorites`, `recent`, `reviews`, `theme`, `toast`, `quickView`, `product3d` | CONFIRMADO |
-| 3 | Quais módulos parecem ser legado? | 6 órfãos: `stores/auth.ts`, `stores/admin.ts`, `stores/finance.ts`, `pages/AdminLoginPage.tsx`, `three/ProductScene.tsx`, `three/HeroScene.tsx` | CONFIRMADO |
+| 2 | Quais módulos são realmente utilizados? | 94 de 98. Stores vivos: `app`, `cart`, `favorites`, `recent`, `reviews`, `theme`, `toast`, `quickView`, `product3d` | CONFIRMADO |
+| 3 | Quais módulos parecem ser legado? | 4 órfãos: `stores/auth.ts`, `stores/admin.ts`, `stores/finance.ts`, `pages/AdminLoginPage.tsx` | CONFIRMADO |
 | 4 | Qual a fonte de verdade de cada entidade? | **7 de 9 entidades estão divididas ou inexistentes** — tabela na § 4 | CONFIRMADO |
 | 5 | Quais dados podem permanecer locais? | Carrinho, favoritos, vistos recentemente, tema, busca recente, estado de UI. Total: ~4–6 KB | CONFIRMADO |
 | 6 | Quais dados obrigatoriamente vão para backend? | Credenciais, sessões, papéis, preços, estoque, pedidos, imagens, cupons, financeiro, config, log de auditoria | CONFIRMADO |
@@ -49,7 +49,7 @@
 | 13 | Quais contratos de API seriam necessários? | 9 grupos de recursos — § 13 | CONFIRMADO (análise) |
 | 14 | Qual o modelo mínimo de banco? | 11 tabelas + SQLite local (ou Postgres, conforme D-01) — § 14 | CONFIRMADO (análise) |
 | 15 | O que pode mudar sem reescrever o frontend? | Fases 0–3 + camada de dados (Fase 4). **Nenhum componente precisa mudar** | CONFIRMADO |
-| 16 | Quais arquivos podem ser removidos? | 6 órfãos, com 1 ressalva sobre `stores/admin.ts` | CONFIRMADO |
+| 16 | Quais arquivos podem ser removidos? | 4 órfãos, com 1 ressalva sobre `stores/admin.ts` | CONFIRMADO |
 | 17 | O que impede uma versão de produção? | 12 bloqueadores — § 17 | CONFIRMADO |
 | 18 | Ordem que minimiza risco? | 17 passos em 7 fases — § 18 | CONFIRMADO (análise) |
 | 19 | Quais decisões ainda faltam? | 12 perguntas, 5 bloqueantes — § 19 | DESCONHECIDO |
@@ -93,9 +93,9 @@ Evidência convergente:
 
 #### Estado do build
 
-- **`node_modules/` não existe.** O build nunca foi executado neste ambiente.
-- **`dist/` está desatualizado.** Contém `assets/HeroScene-CzqW1wBh.js` e `assets/ProductScene-Dxp0E7kY.js`, mas ambos os arquivos-fonte são inalcançáveis. O build publicado é anterior à refatoração.
-- **Chunk `three` de 912 KB** em `dist/assets/three-iMpp3qSX.js`,尽管 `manualChunks` separado. `chunkSizeWarningLimit: 1000` (`vite.config.ts:45`) mascara o alerta.
+- **`node_modules/` não existe.** O build nunca foi executado neste ambiente. **[SUPERADO NA FASE 0]**
+- **`dist/` está desatualizado.** Contém `assets/HeroScene-CzqW1wBh.js` e `assets/ProductScene-Dxp0E7kY.js`, mas ambos os arquivos-fonte são inalcançáveis. O build publicado é anterior à refatoração. **[CORRIGIDO NA FASE 0: ambos SÃO alcançáveis via `React.lazy(() => import(...))` — `GoldRing3D.tsx:4` e `Product3DSection.tsx:24`. Ver `docs/BASELINE-FASE-0.md`]**
+- **Chunk `three` de 912 KB** em `dist/assets/three-iMpp3qSX.js`, apesar de `manualChunks` separado. `chunkSizeWarningLimit: 1000` (`vite.config.ts:45`) mascara o alerta.
 - **`package.json:30`** declara `optionalDependencies` apenas com `@rolldown/binding-win32-x64-msvc`, porém `start.sh` é distribuído para macOS/Linux.
 
 ---
@@ -139,7 +139,7 @@ Evidência convergente:
 |---|---|---|
 | **P-01** | **Estouro de quota de `localStorage` (≈5 MB)** | Mecanismo CONFIRMADO (`joias-app` guarda products + media base64 + users + finance + promotions). Ocorrência PROVÁVEL: `compressImage` gera WebP 1920px q0.8 (~150–400 KB binário → ~200–550 KB em base64). ~10 imagens ≈ 2–5 MB só de mídia. |
 | **P-02** | **`QuotaExceededError` sem tratamento** | `app.ts:288,300,...` chamam `set`; o middleware `persist` grava de forma síncrona. Sem `try/catch`, o estado em memória e o persistido divergem silenciosamente. |
-| **P-03** | **Race de hidratação导致 redirect incorreto** | `AuthLayout`/`ProtectedRoute`/`RequireAuthOrRegister` restauram a sessão em `useEffect` (`ProtectedRoute.tsx:56-65`). No primeiro render `auth.user === null` → `Navigate` dispara **antes** do efeito. `RequireAuthOrRegister` redireciona para `/register` incondicionalmente quando `!auth.user`. |
+| **P-03** | **Race de hidratação causando redirect incorreto** | `AuthLayout`/`ProtectedRoute`/`RequireAuthOrRegister` restauram a sessão em `useEffect` (`ProtectedRoute.tsx:56-65`). No primeiro render `auth.user === null` → `Navigate` dispara **antes** do efeito. `RequireAuthOrRegister` redireciona para `/register` incondicionalmente quando `!auth.user`. |
 | **P-04** | **`deleteUser` protege só `id === 'admin'`** | `app.ts:535`. O segundo admin tem `id: 'admin2'` (`app.ts:218`) → deletável. `onRehydrateStorage` (`app.ts:669-673`) reinsere admins ausentes por **e-mail**, tornando a deleção inconsistente. |
 | **P-05** | **`updateUser` sem verificação de papel** | `app.ts:527-538`. Não há guarda impedindo `role: 'admin'` no payload. |
 | **P-06** | **Upload sem validação de conteúdo real** | `lib/image-utils.ts:16-29` valida apenas `File.type` (forjável) e tamanho; aceita `image/gif`. Sem magic bytes, sem renomeação, sem CSP. |
@@ -157,7 +157,7 @@ Evidência convergente:
 
 ### Código legado
 
-Análise de alcançabilidade a partir de `src/main.tsx`: **98 arquivos, 92 alcançáveis, 6 órfãos sem nenhum importador.**
+Análise de alcançabilidade a partir de `src/main.tsx`: **98 arquivos, 94 alcançáveis, 4 órfãos** (número corrigido na FASE 0 — ver nota de método abaixo).
 
 | Arquivo | Evidência | Peso |
 |---|---|---|
@@ -165,8 +165,10 @@ Análise de alcançabilidade a partir de `src/main.tsx`: **98 arquivos, 92 alcan
 | `src/stores/admin.ts` | `useAdminStore` idem, 1 match. Importa `@/data/products` e `@/types` mas não é importado | 170 linhas. Contém `DEFAULT_CREDENTIALS = admin@gmail.com / 123admin` hardcoded. Define a chave `joias-admin-credentials`, que o código **vivo** ainda lê em `app.ts:484` |
 | `src/stores/finance.ts` | `useFinanceStore` sem consumidor. A versão viva está em `app.ts:559-590` | 103 linhas. Financeiro duplicado |
 | `src/pages/AdminLoginPage.tsx` | Não está em `App.tsx` (rotas admin começam em `/admin` sob `AdminRoute`). Usa `useAdminStore` (morto) | 7,4 KB de tela de login órfã, com lógica de admin paralela |
-| `src/components/three/ProductScene.tsx` | Importa `./Product3DConfig`, mas ninguém o importa. `Product3DSection.tsx` usa `Product3DInteraction` + `ProductInfoPanel` + `ProductFallback` + `lazy` | Cena 3D completa com geometria procedural por subcategoria |
-| `src/components/three/HeroScene.tsx` | Nenhum importador. `Hero.tsx` não o importa | 3,6 KB. Presente no `dist/` → confirma remoção do código sem rebuild |
+| `src/components/three/ProductScene.tsx` | **NÃO é órfão — CORREÇÃO DA FASE 0.** Importado por `lazy(() => import('./ProductScene'))` em `Product3DSection.tsx:24`, renderizado em `:144`. `Product3DSection` é alcançável via `HomePage.tsx:8,24` e `ProductPage.tsx:33,251` | Cena 3D completa com geometria procedural por subcategoria. Chunk `ProductScene` emitido no build |
+| `src/components/three/HeroScene.tsx` | **NÃO é órfão — CORREÇÃO DA FASE 0.** Importado por `lazy(() => import('./HeroScene'))` em `GoldRing3D.tsx:4`, renderizado em `:14`. `GoldRing3D` é importado por `Hero.tsx:6`, usado em `:124` | 3,6 KB. Chunk `HeroScene` emitido no build |
+
+**Método corrigido:** a análise original procurou apenas `import { X } from`. Imports dinâmicos via `lazy(() => import(...))` **não** aparecem nessa busca. Varredura completa de `src/` encontrou apenas 3 imports dinâmicos: `SyncProvider.tsx:12`, `GoldRing3D.tsx:4`, `Product3DSection.tsx:24`. Os dois últimos tornam `HeroScene` e `ProductScene` alcançáveis. Os 4 órfãos restantes foram reconfirmados com essa varredura.
 
 **Outras sobras:**
 
@@ -302,7 +304,7 @@ Sob essa premissa, o modelo mínimo que preserva o frontend:
 1. **Uma camada de acesso a dados, não um store novo.** O `useAppStore` continua existindo com a mesma assinatura (`products`, `addProduct`, `loginUser`, …). Só a *origem* dos dados muda. Nenhum componente muda. Esta é a peça que responde à pergunta 15.
 2. **Adaptador local e adaptador API implementam a mesma interface.** Durante a transição ambos coexistem; o seletor é uma flag (`VITE_DATA_SOURCE=local|api`). Permite entregar a loja funcionando **antes** do backend existir e religá-lo depois sem tocar em UI.
 3. **Autorização decidida no servidor.** O guard de rota no cliente continua existindo — é UX. A autoridade é `401/403` da API. Um `role` no `localStorage` deixa de valer.
-4. **Uma sessão, um canal.** SSE (não WebSocket) basta: o fluxo é unidirecional e é nativo de `EventSource`, sem dependência. Reavaliar WebSocket só se surgir necessidade real de上行 bidirecional.
+4. **Uma sessão, um canal.** SSE (não WebSocket) basta: o fluxo é unidirecional e é nativo de `EventSource`, sem dependência. Reavaliar WebSocket só se surgir necessidade real de envio bidirecional.
 5. **Argon2id ou bcrypt no servidor, nunca PBKDF2 no cliente.** O hash **nunca** atravessa a fronteira HTTP.
 6. **Imagens em disco ou object storage, não base64.** O cliente recebe URL; o banco guarda metadados.
 
@@ -363,7 +365,7 @@ Fases ordenadas por risco crescente. **Não pule fases.**
 
 5. Apagar `DEFAULT_ADMIN_USER` e `DEFAULT_ADMIN_USER_2` (`app.ts:202-226`) e o bloco de reinserção (`app.ts:668-673`). **CONFIRMADO:** enquanto isso existir, nenhuma configuração de segurança funciona.
 6. Apagar `signJWT`/`verifyJWT` de `lib/crypto.ts` (P-07/P-08) e a dependência `zod` não usada.
-7. Apagar os 6 órfãos. Nenhum consumidor — verificado por grafo.
+7. Apagar os 4 órfãos. Nenhum consumidor — verificado por grafo, incluindo imports dinâmicos.
 8. Corrigir C-16 (`setup-admin.cjs` → `.mjs` em 6 lugares) e C-17 (criar `typecheck`).
 9. Remover um lockfile (C-18); declarar `engines.node` coerente com Vite 8 (P-11); corrigir `optionalDependencies` (P-12).
 10. **Validar build limpo** (`npm ci && npm run typecheck && npm run lint && npm run build`). Item ainda aberto do briefing; `node_modules` não existe.
@@ -409,16 +411,19 @@ Fases ordenadas por risco crescente. **Não pule fases.**
 
 ### Arquivos afetados
 
-#### Remover com segurança (verificado: 0 importadores)
+#### Remover com segurança (verificado: 0 importadores, incluindo imports dinâmicos)
 
 ```
 src/stores/auth.ts
 src/stores/admin.ts
 src/stores/finance.ts
 src/pages/AdminLoginPage.tsx
-src/components/three/ProductScene.tsx
-src/components/three/HeroScene.tsx
 ```
+
+> **NÃO remover** `src/components/three/ProductScene.tsx` nem `src/components/three/HeroScene.tsx`.
+> A versão anterior deste documento os listava aqui por engano: ambos são alcançáveis
+> via `lazy(() => import(...))` em `Product3DSection.tsx:24` e `GoldRing3D.tsx:4`.
+> O build da FASE 0 emitiu chunks para os dois, confirmando.
 
 > ⚠️ **Ressalva:** `stores/admin.ts` é a origem da chave `joias-admin-credentials` que `app.ts:484` ainda lê. Verificar se existem dados reais nessa chave antes do cut. — **DESCONHECIDO:** existe instalação em uso?
 

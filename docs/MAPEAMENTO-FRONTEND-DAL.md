@@ -201,14 +201,27 @@ Sem nenhum importador. Auth admin paralelo, `joias-admin-credentials` (`:6`), `j
 ### `useFinanceStore` — `src/stores/finance.ts` (103 linhas)
 Sem nenhum importador. Financeiro duplicado; a versão em uso está em `app.ts:559-590`. Persistência `joias-finance` (`:97`).
 
-## 3.3 Arquivos órfãos adicionais — CONFIRMADO
+## 3.3 Arquivos órfãos adicionais — CONFIRMADO (revisado na FASE 0)
 
 | Arquivo | Evidência |
 |---|---|
 | `src/pages/AdminLoginPage.tsx` | Não está em `App.tsx`; usa `useAdminStore` (morto) |
-| `src/components/three/ProductScene.tsx` | Nenhum importador; presente no `dist/` → confirma remoção sem rebuild |
-| `src/components/three/HeroScene.tsx` | Nenhum importador; presente no `dist/` |
 | `lib/crypto.ts:31-73` | `signJWT`/`verifyJWT` — nenhum consumidor |
+
+> **CORREÇÃO NA FASE 0 (2026-09-26).** A versão anterior deste documento listava
+> `src/components/three/ProductScene.tsx` e `src/components/three/HeroScene.tsx`
+> como órfãos. **Errado.** Ambos são alcançáveis:
+>
+> - `Product3DSection.tsx:24` — `lazy(() => import('./ProductScene'))`, renderizado em `:144`
+> - `GoldRing3D.tsx:4` — `lazy(() => import('./HeroScene'))`, renderizado em `:14`
+> - `GoldRing3D` é importado por `Hero.tsx:6`; `Hero` por `HomePage.tsx:1`
+>
+> A causa do erro de método: a análise original procurou apenas `import { X } from`.
+> Uma varredura completa por `lazy(` / `import(` em `src/` encontrou exatamente 3
+> imports dinâmicos — `SyncProvider.tsx:12`, `GoldRing3D.tsx:4`, `Product3DSection.tsx:24`.
+> Confirmado empiricamente: o build da FASE 0 emitiu os chunks `HeroScene` e `ProductScene`.
+>
+> **Contagem corrigida: 94 de 98 arquivos alcançáveis, 4 órfãos.**
 
 ## 3.4 Duplicação de hash de senha — CONFIRMADO
 
@@ -578,7 +591,7 @@ src/components/three/ProductScene.tsx       src/components/three/HeroScene.tsx
 | 7 | **Auth: cookie `HttpOnly` ou token opaco em header?** Afeta os 3 guards e o CORS | `POST /api/auth/login` | DESCONHECIDO |
 | 8 | **Quantos administradores? Papéis além de `admin`/`user`?** `User.role` (`app.ts:59`) é binário | RBAC | DESCONHECIDO |
 | 9 | **Financeiro é real ou demo?** `AdminDashboardPage` já exibe lucro | se entra no escopo | DESCONHECIDO |
-| 10 | **SSE ou WebSocket?** Recomendo SSE (Seção 5.11); confirmar se há requisito de上行 bidirecional | transporte de tempo real | DESCONHECIDO |
+| 10 | **SSE ou WebSocket?** Recomendo SSE (Seção 5.11); confirmar se há requisito de envio bidirecional | transporte de tempo real | DESCONHECIDO |
 | 11 | **Avaliações são públicas e moderadas?** Hoje `joias-reviews` é isolado e sem moderação | Seção 5.10 | DESCONHECIDO |
 | 12 | **`docs/adimim.md:258-286` (sincronização via WebSocket/SSE) é requisito real?** A decisão de hospedagem foi tomada, mas a spec de tempo real permanece ambígua | escopo | DESCONHECIDO |
 | 13 | **Prazo e orçamento.** Determina se a entrega é fase única ou incremento | sequenciamento | DESCONHECIDO |
