@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'
 import { useThemeStore } from '@/stores/theme'
+import { AdminErrorBoundary } from '@/components/admin/AdminErrorBoundary'
 import { cn } from '@/utils/cn'
 import { formatPrice } from '@/utils/format'
 
@@ -69,7 +70,7 @@ export function AdminLayout() {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed lg:static inset-y-0 left-0 z-50 flex flex-col bg-white/95 dark:bg-noir-2/95 backdrop-blur-xl border-r border-gold/10 transition-all duration-300',
+          'fixed lg:static inset-y-0 left-0 z-50 flex shrink-0 flex-col bg-white/95 dark:bg-noir-2/95 backdrop-blur-xl border-r border-gold/10 transition-all duration-300',
           sidebarCollapsed ? 'w-20' : 'w-72',
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
@@ -211,7 +212,7 @@ export function AdminLayout() {
       </aside>
 
       {/* Main Content */}
-      <div className={cn('flex-1 lg:pl-0 relative', sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72')}>
+      <div className="relative flex-1 min-w-0">
         {/* Header */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-gold/10 bg-white/95 dark:bg-noir/95 backdrop-blur-xl px-6">
           <div className="flex items-center gap-4">
@@ -306,13 +307,15 @@ export function AdminLayout() {
         </header>
 
         {/* Page Content */}
-        <main className="p-6">
+        <main className="p-4 sm:p-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           >
-            <Outlet />
+            <AdminErrorBoundary key={location.pathname}>
+              <Outlet />
+            </AdminErrorBoundary>
           </motion.div>
         </main>
       </div>

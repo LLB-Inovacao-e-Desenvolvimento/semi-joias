@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { useNavigate } from 'react-router-dom'
 import {
   User, Mail, Lock, Eye, EyeOff, AlertCircle, CheckCircle,
-  MapPin, Heart, LogOut, Settings, Save, X,
+  MapPin, Heart, LogOut, Settings, Save, X, Bell,
   Shield
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'

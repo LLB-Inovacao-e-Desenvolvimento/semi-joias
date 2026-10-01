@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   Package, Truck, Clock, CheckCircle, AlertCircle, X,
-  Eye, MapPin, RotateCcw,
+  Eye, MapPin, RotateCcw, CreditCard,
   ChevronDown, ChevronUp, Download, MessageSquare
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'

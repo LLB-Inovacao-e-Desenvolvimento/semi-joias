@@ -3,13 +3,15 @@ import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   Plus, Minus, Edit, Trash2, Save, X, Package, AlertCircle,
-  CheckCircle, Download, Upload, Search
+  CheckCircle, Download, Upload, Search, ArrowUpDown
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { cn } from '@/utils/cn'
 import { formatPrice } from '@/utils/format'
+
+const inputCls = 'w-full px-4 py-2.5 rounded-xl border border-gold/20 bg-white text-noir placeholder-stone-mid focus:border-gold focus:ring-2 focus:ring-gold/20 focus:outline-none dark:bg-noir-3 dark:border-gold/30 dark:text-ivory'
 
 type StockFilter = 'all' | 'low' | 'out' | 'normal'
 

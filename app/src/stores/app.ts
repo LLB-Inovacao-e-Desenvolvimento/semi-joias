@@ -671,34 +671,6 @@ onRehydrateStorage: () => (state) => {
         if (!hasAdmin) {
           state.users = [...state.users, DEFAULT_ADMIN_USER, DEFAULT_ADMIN_USER_2]
         }
-        subscribe('products:changed', (payload) => {
-          const { action, product, productId } = payload as any
-          if (action === 'add' && product) {
-            set(state => ({ products: [...state.products, product] }))
-          } else if (action === 'update' && product) {
-            set(state => ({ products: state.products.map(p => p.id === product.id ? product : p) }))
-          } else if (action === 'delete' && productId) {
-            set(state => ({ products: state.products.filter(p => p.id !== productId) }))
-          }
-        })
-        subscribe('categories:changed', () => {
-          set(state => ({ categories: get().categories }))
-        })
-        subscribe('homepage:changed', () => {
-          set(state => ({ homepage: get().homepage }))
-        })
-        subscribe('users:changed', () => {
-          set(state => ({ users: get().users }))
-        })
-        subscribe('media:changed', () => {
-          set(state => ({ media: get().media }))
-        })
-        subscribe('finance:changed', () => {
-          set(state => ({ finance: get().finance }))
-        })
-        subscribe('settings:changed', () => {
-          set(state => ({ storeConfig: get().storeConfig }))
-        })
       }
     }
   )

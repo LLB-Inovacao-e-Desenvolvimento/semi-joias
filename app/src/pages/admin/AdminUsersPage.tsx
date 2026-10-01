@@ -2,7 +2,7 @@
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  Search, User, Shield, Eye, EyeOff,
+  Search, User, Shield, Eye, EyeOff, X,
   CheckCircle, AlertCircle, Trash2, MoreVertical
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'

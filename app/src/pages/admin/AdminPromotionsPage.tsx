@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   Plus, Edit, Trash2, Save, X, Tag, Calendar, Clock,
-  Minus
+  Minus, CheckCircle, AlertCircle
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'
 import { Button } from '@/components/ui/Button'

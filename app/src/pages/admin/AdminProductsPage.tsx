@@ -1,9 +1,9 @@
 // @ts-nocheck
 import { useState, useMemo } from 'react'
-import { motion } from 'motion/react'
+import { motion, AnimatePresence } from 'motion/react'
 import { Link } from 'react-router-dom'
 import {
-  Plus, Search, ChevronDown, ChevronUp,
+  Plus, Search, ChevronDown, ChevronUp, Filter,
   Package, Edit, Trash2, Download, Upload,
   AlertCircle, CheckCircle
 } from 'lucide-react'
