@@ -5,8 +5,8 @@
   "outputDirectory": "dist",
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "functions": {
-    "api/health": { "runtime": "nodejs", "maxDuration": 10 },
-    "api/*.ts": { "runtime": "nodejs", "maxDuration": 10 }
+    "api/health": { "runtime": "nodejs20.x", "maxDuration": 10 },
+    "api/**/*.ts": { "runtime": "nodejs20.x", "maxDuration": 10 }
   },
   "headers": [
     {
