@@ -1,1482 +1,770 @@
-# PRD — Catálogo Premium de Joias, Semi Joias e Perfumes
+# PROMPT EXECUTIVO — CORREÇÃO CONTROLADA DO PROJETO
 
-## 1. Papel da IA
+Você é o agente responsável por analisar e implementar correções no projeto **Semi-Joias**.
 
-Atue como **Senior Full Stack Developer, Software Architect, UI/UX Designer e especialista em experiências digitais premium**.
+Sua tarefa é corrigir **EXATAMENTE** os problemas descritos neste documento.
 
-Sua responsabilidade é analisar, planejar, implementar, testar e finalizar um catálogo/site profissional para uma loja de:
+## REGRA MAIS IMPORTANTE DE TODA A TAREFA
 
-- Joias
-- Semi joias
-- Perfumes
-- Acessórios relacionados
-- Kits e presentes
+> **NÃO MODIFIQUE NADA QUE NÃO SEJA NECESSÁRIO PARA IMPLEMENTAR OS REQUISITOS ABAIXO.**
 
-O resultado deve parecer um produto comercial real, profissional e pronto para apresentação a clientes.
+Não faça refatorações gerais.
 
-A experiência deve transmitir:
+Não faça melhorias extras.
 
-- Luxo
-- Elegância
-- Sofisticação
-- Exclusividade
-- Confiança
-- Modernidade
-- Qualidade
-- Desejo de compra
+Não reorganize o projeto.
 
-Não entregue uma interface genérica, simples ou com aparência de projeto escolar.
+Não troque tecnologias.
 
----
+Não troque bibliotecas.
 
-# 2. Objetivo principal
+Não atualize dependências.
 
-Criar um catálogo digital premium onde o cliente consiga:
+Não altere o design por preferência própria.
 
-1. Conhecer a loja.
-2. Navegar pelas categorias.
-3. Visualizar produtos.
-4. Pesquisar produtos.
-5. Filtrar produtos.
-6. Ordenar produtos.
-7. Abrir uma página detalhada de cada produto.
-8. Visualizar várias fotos do produto.
-9. Ver preço.
-10. Ver descrição.
-11. Ver características.
-12. Ver disponibilidade.
-13. Adicionar produtos a uma sacola/carrinho.
-14. Montar um pedido.
-15. Enviar o pedido pelo WhatsApp.
-16. Compartilhar produtos.
-17. Favoritar produtos.
-18. Criar uma conta, caso seja implementado sistema de usuários.
-19. Consultar pedidos.
-20. Entrar em contato com a loja.
+Não altere funcionalidades que já estão funcionando.
 
-O site deve funcionar muito bem em:
+Não corrija problemas que não tenham relação direta com esta tarefa.
 
-- Computador
-- Notebook
-- Tablet
-- Celular
+Não remova código existente apenas porque você considera que existe uma maneira "melhor" de fazer.
 
-A versão mobile não deve ser apenas uma versão reduzida do desktop. Ela deve possuir uma experiência própria e bem planejada.
+Não faça limpeza de código fora do escopo.
+
+Não altere banco, API, autenticação, layout ou arquitetura sem que isso seja diretamente necessário para resolver um dos problemas abaixo.
+
+Se encontrar algum problema que não tenha relação com esta tarefa, **não corrija**. Apenas registre no relatório final como "Problema fora do escopo".
 
 ---
 
-# 3. Regra fundamental: não inventar dados
+# 1. PRIMEIRO: INVESTIGUE O PROJETO
 
-Não invente:
+Antes de modificar qualquer arquivo, faça uma análise da estrutura atual.
 
-- Nome da loja
-- Logo
-- Telefone
-- WhatsApp
-- Instagram
-- Endereço
-- Preços reais
-- Produtos reais
-- Informações de pagamento
-- Políticas da loja
+Você deve descobrir:
 
-Quando uma informação não for fornecida, utilize placeholders claramente identificados, como:
+- estrutura de pastas;
+- frontend utilizado;
+- backend/API;
+- banco de dados;
+- ORM, caso exista;
+- sistema de autenticação;
+- sistema de roteamento;
+- painel administrativo;
+- páginas públicas;
+- componentes compartilhados;
+- sistema de imagens;
+- sistema de upload;
+- armazenamento de configurações;
+- sistema atual de produtos;
+- fluxo de dados Admin → banco → usuário;
+- implementação atual da navegação mobile;
+- implementação atual da responsividade;
+- implementação atual do botão de WhatsApp;
+- implementação atual da página/área do usuário;
+- rota existente de login.
 
-`[NOME DA LOJA]`
+Não faça suposições.
 
-`[WHATSAPP DA LOJA]`
-
-`[INSTAGRAM DA LOJA]`
-
-`[ENDEREÇO]`
-
-`[EMAIL]`
-
-`[PREÇO]`
-
-A arquitetura deve permitir substituir essas informações facilmente depois.
-
----
-
-# 4. Direção visual
-
-O design deve seguir uma estética:
-
-## Luxury / Premium / Fashion
-
-Use como referência visual conceitos de:
-
-- Joalherias premium
-- Boutiques de luxo
-- Marcas de perfumes
-- Catálogos de moda
-- E-commerces de alto padrão
-
-## Paleta principal
-
-Utilizar principalmente:
-
-- Preto
-- Branco
-- Off-white
-- Dourado
-- Tons neutros
-
-Sugestão:
-
-- Preto: `#0D0D0D`
-- Dourado: `#D4AF37`
-- Branco: `#FFFFFF`
-- Off-white: `#F5F1E8`
-- Cinza: `#777777`
-
-O dourado deve ser utilizado como detalhe de luxo e não em excesso.
+Leia o código existente e determine como cada funcionalidade realmente funciona.
 
 ---
 
-# 5. Tipografia
+# 2. REGRA DE DIAGNÓSTICO
 
-Utilizar uma combinação elegante.
-
-### Títulos
-
-Preferencialmente:
-
-- Playfair Display
-- Cinzel
-- Cormorant Garamond
-
-### Textos
-
-Preferencialmente:
-
-- Inter
-- Montserrat
-- Lato
-
-A combinação deve transmitir:
-
-**Elegância + Modernidade**
-
-Não utilizar fontes exageradamente decorativas que prejudiquem a leitura.
-
----
-
-# 6. Header / Navbar
-
-Criar um header premium.
-
-## Desktop
-
-- Logo da loja
-- Início
-- Joias
-- Semi Joias
-- Perfumes
-- Novidades
-- Ofertas
-- Sobre nós
-- Contato
-- Pesquisa
-- Favoritos
-- Carrinho
-
-## Mobile
-
-- Logo
-- Pesquisa
-- Favoritos
-- Carrinho
-- Menu hamburger
-
-O header pode possuir:
-
-- Sticky
-- Blur
-- Transparência
-- Glassmorphism
-- Mudança de aparência ao rolar
-
-Ao fazer scroll:
-
-- Header pode diminuir levemente.
-- Fundo pode ficar mais sólido.
-- Logo pode reduzir.
-- Menu deve continuar acessível.
-
----
-
-# 7. Hero Section
-
-Criar uma primeira seção extremamente impactante.
-
-Ela deve apresentar:
-
-- Imagem premium de joias/perfume
-- Nome da loja
-- Slogan
-- Pequena descrição
-- CTA principal
-- CTA secundário
-
-Exemplo:
-
-> "Elegância que acompanha você."
-
-Botões:
-
-- Explorar coleção
-- Ver novidades
-
-## Animações
-
-Utilizar:
-
-- Fade in
-- Slide up
-- Parallax
-- Zoom extremamente suave
-- Movimento de partículas
-- Brilho sutil no dourado
-
-As animações devem ser elegantes e nunca exageradas.
-
----
-
-# 8. Animações 3D
-
-Adicionar elementos 3D somente quando realmente agregarem valor.
-
-Possibilidades:
-
-- Anel 3D girando lentamente
-- Frasco de perfume 3D
-- Colar em rotação
-- Partículas douradas
-- Reflexos metálicos
-- Objetos flutuando suavemente
-- Efeito de profundidade no hero
-- Cards com efeito 3D no hover
-
-Tecnologias possíveis:
-
-- Three.js
-- React Three Fiber
-- Drei
-
-## Regra de performance
-
-Performance é prioridade.
-
-Não adicionar 3D apenas para enfeitar.
-
-Em dispositivos fracos ou celulares:
-
-- Reduzir efeitos 3D.
-- Desativar efeitos pesados quando necessário.
-- Utilizar fallback visual.
-
----
-
-# 9. Categorias
-
-Criar uma seção visual para categorias.
-
-## Joias
-
-- Anéis
-- Alianças
-- Brincos
-- Colares
-- Pulseiras
-- Pingentes
-
-## Semi Joias
-
-- Anéis
-- Brincos
-- Colares
-- Pulseiras
-- Conjuntos
-
-## Perfumes
-
-- Femininos
-- Masculinos
-- Unissex
-- Kits
-- Perfumes importados
-- Perfumes nacionais
-
-Cada categoria deve possuir:
-
-- Imagem
-- Nome
-- Pequena descrição
-- Quantidade de produtos
-- Hover elegante
-
----
-
-# 10. Cards de produtos
-
-Cada card deve apresentar:
-
-- Foto
-- Nome
-- Categoria
-- Preço
-- Preço anterior, quando existir
-- Desconto
-- Badge
-- Favoritar
-- Adicionar ao carrinho
-- Visualização rápida
-
-Badges possíveis:
-
-- NOVO
-- MAIS VENDIDO
-- EXCLUSIVO
-- OFERTA
-- ÚLTIMAS UNIDADES
-
-## Hover
-
-Ao passar o mouse:
-
-- Trocar imagem, se houver segunda imagem.
-- Elevar levemente o card.
-- Exibir sombra.
-- Destacar detalhes dourados.
-- Mostrar botões suavemente.
-
-Não exagerar nos efeitos.
-
----
-
-# 11. Página de catálogo
-
-Criar página completa de catálogo.
-
-## Pesquisa
-
-Pesquisar por:
-
-- Nome
-- Categoria
-- Marca
-- Código
-- Características
-
-## Filtros
-
-Por:
-
-- Categoria
-- Subcategoria
-- Preço
-- Marca
-- Material
-- Cor
-- Tamanho
-- Disponibilidade
-- Promoção
-
-## Ordenação
-
-- Mais recentes
-- Mais vendidos
-- Menor preço
-- Maior preço
-- Nome A-Z
-- Nome Z-A
-
-## Layout
-
-Desktop:
-
-- Filtros lateralmente
-- Produtos em grid
-
-Mobile:
-
-- Botão "Filtros"
-- Botão "Ordenar"
-- Filtros em drawer/modal
-
----
-
-# 12. Página do produto
-
-Criar uma página extremamente detalhada.
-
-## Lado esquerdo
-
-- Galeria de imagens
-- Zoom
-- Imagem principal
-- Miniaturas
-- Navegação
-
-## Lado direito
-
-- Nome
-- Categoria
-- Avaliação
-- Preço
-- Preço promocional
-- Parcelamento, se configurado
-- Disponibilidade
-- Código do produto
-- Descrição
-- Características
-- Quantidade
-- Botão adicionar ao carrinho
-- Botão comprar/enviar pedido
-- Favoritar
-- Compartilhar
-
----
-
-# 13. Galeria de produtos
-
-A imagem deve permitir:
-
-- Ampliar
-- Zoom
-- Trocar pelas miniaturas
-- Abrir em tela cheia
-- Navegar com setas
-- Navegar por swipe no celular
-
-Adicionar transições suaves.
-
----
-
-# 14. Informações específicas por categoria
-
-## Semi joias
-
-Mostrar, quando disponível:
-
-- Material
-- Banho
-- Pedras
-- Cor
-- Medidas
-- Garantia
-- Cuidados
-
-## Joias
-
-Mostrar, quando disponível:
-
-- Material
-- Ouro/prata
-- Quilates
-- Pedras preciosas
-- Peso
-- Medidas
-- Certificação
-
-## Perfumes
-
-Mostrar, quando disponível:
-
-- Marca
-- Volume
-- Tipo
-- Família olfativa
-- Notas de saída
-- Notas de coração
-- Notas de fundo
-- Concentração
-- Gênero, quando aplicável
-
-Nunca inventar informações.
-
----
-
-# 15. Carrinho / Sacola
-
-Criar carrinho completo.
-
-O cliente deve conseguir:
-
-- Adicionar produto
-- Remover produto
-- Aumentar quantidade
-- Diminuir quantidade
-- Ver subtotal
-- Ver desconto
-- Ver total
-- Continuar comprando
-- Finalizar pedido
-
-O carrinho deve funcionar perfeitamente em desktop e mobile.
-
-Pode utilizar:
-
-- Drawer lateral
-- Modal
-- Página própria
-
----
-
-# 16. Finalização pelo WhatsApp
-
-Criar opção:
-
-## "Finalizar pelo WhatsApp"
-
-O sistema deve montar automaticamente uma mensagem contendo:
-
-- Nome do cliente
-- Produtos
-- Quantidades
-- Preços
-- Total
-- Código dos produtos
-
-Exemplo:
+Para cada problema, determine primeiro:
 
 ```text
-Olá! Gostaria de fazer um pedido:
-
-Produto: [produto]
-Quantidade: 2
-Preço: R$ [preço]
-
-Total: R$ [total]
+PROBLEMA:
+CAUSA:
+ARQUIVOS ENVOLVIDOS:
+SOLUÇÃO MÍNIMA:
+RISCO:
 ```
 
-O número do WhatsApp deve ser configurável.
-
----
-
-# 17. Favoritos
-
-Permitir que o cliente favorite produtos.
-
-Com autenticação:
-
-- Salvar no banco de dados.
-
-Sem autenticação:
-
-- Utilizar localStorage.
-
-Criar página:
-
-**Meus favoritos**
-
----
-
-# 18. Busca inteligente
-
-Criar busca com:
-
-- Autocomplete
-- Sugestões
-- Produtos recentes
-- Categorias
-- Produtos correspondentes
-
-Exemplo:
-
-Usuário digita:
-
-`anel`
-
-Sistema pode mostrar:
-
-- Anéis
-- Anel solitário
-- Anel dourado
-- Anel com zircônia
-
----
-
-# 19. Seções de destaque
-
-Criar:
-
-- Mais vendidos
-- Novidades
-- Ofertas
-- Coleção especial
-- Presentes
-- Escolha da semana
-
-Cada seção pode possuir pequenas variações visuais, mantendo a identidade da marca.
-
----
-
-# 20. Promoções
-
-Criar suporte para:
-
-- Desconto percentual
-- Preço antigo
-- Preço novo
-- Cupom
-- Kit promocional
-
-Mostrar badges de desconto.
-
----
-
-# 21. Kits e combos
-
-Criar suporte para:
-
-- Kit colar + brinco
-- Kit perfume + hidratante
-- Kit presente
-- Kit masculino
-- Kit feminino
-- Combos personalizados
-
-Mostrar:
-
-- Produtos inclusos
-- Preço individual
-- Preço do kit
-- Economia
-
----
-
-# 22. Sobre a loja
-
-Criar uma seção elegante contendo placeholders para:
-
-- História
-- Missão
-- Valores
-- Qualidade
-- Atendimento
-- Diferenciais
-
-Adicionar imagem da loja ou da marca quando disponível.
-
----
-
-# 23. Benefícios
-
-Criar seção com ícones para:
-
-- Qualidade garantida
-- Atendimento personalizado
-- Compra segura
-- Envio rápido
-- Embalagem especial
-- Garantia
-- Pagamento seguro
-
-Todos os textos devem ser configuráveis.
-
----
-
-# 24. Redes sociais
-
-Criar seção visual para redes sociais.
-
-Pode apresentar:
-
-- Fotos
-- Vídeos
-- Produtos
-- Conteúdo da marca
-
-Links:
-
-- Instagram
-- Facebook
-- TikTok
-- WhatsApp
-
-Se os links não forem fornecidos, usar placeholders.
-
----
-
-# 25. Footer
-
-Criar footer completo.
-
-## Loja
-
-- Sobre nós
-- Contato
-- Catálogo
-- Novidades
-
-## Categorias
-
-- Joias
-- Semi Joias
-- Perfumes
-- Kits
-
-## Atendimento
-
-- WhatsApp
-- Instagram
-- E-mail
-- Horário
-
-## Políticas
-
-- Privacidade
-- Termos
-- Trocas
-- Garantia
-
-Adicionar:
-
-- Logo
-- Redes sociais
-- Copyright
-
----
-
-# 26. Experiência mobile
-
-O mobile deve ser tratado como prioridade.
-
-Implementar:
-
-- Menu mobile
-- Carrinho acessível
-- Botões grandes
-- Swipe nos produtos
-- Galeria por gesto
-- Filtros em drawer
-- Cards adaptáveis
-- Tipografia responsiva
-
-Evitar:
-
-- Texto pequeno
-- Botões difíceis de tocar
-- Elementos cortados
-- Scroll horizontal acidental
-- Animações pesadas
-
----
-
-# 27. Responsividade
-
-Testar pelo menos:
-
-- 320px
-- 375px
-- 390px
-- 414px
-- 768px
-- 1024px
-- 1280px
-- 1440px
-- 1920px
-
-O layout deve se adaptar corretamente.
-
----
-
-# 28. Microinterações
-
-Adicionar:
-
-- Hover em botões
-- Favorito com animação
-- Produto adicionado ao carrinho
-- Toast de confirmação
-- Loading elegante
-- Skeleton loading
-- Transição entre páginas
-- Animação de filtros
-- Contador do carrinho
-- Feedback visual das ações
-
-Tudo deve ser rápido e elegante.
-
----
-
-# 29. Transições entre páginas
-
-Utilizar transições suaves:
-
-- Fade
-- Fade + slide
-- Scale muito leve
-
-Não utilizar transições lentas que atrapalhem a navegação.
-
----
-
-# 30. Cursor e efeitos especiais
-
-No desktop, pode utilizar:
-
-- Cursor personalizado discreto
-- Efeito magnético nos botões
-- Brilho acompanhando o cursor
-- Parallax
-
-Todos os efeitos devem:
-
-- Ser leves.
-- Ser desativados no mobile quando necessário.
-- Não prejudicar acessibilidade.
-- Não prejudicar performance.
-
----
-
-# 31. Acessibilidade
-
-Implementar:
-
-- Contraste adequado
-- Alt nas imagens
-- Navegação por teclado
-- Focus states
-- Labels
-- Botões acessíveis
-- ARIA quando necessário
-- Respeito a `prefers-reduced-motion`
-
-Quando o usuário solicitar redução de movimento, remover ou reduzir animações complexas.
-
----
-
-# 32. Performance
-
-Implementar quando apropriado:
-
-- Lazy loading
-- Otimização de imagens
-- WebP/AVIF
-- Code splitting
-- Componentização
-- Cache
-- Skeleton loading
-- Compressão
-- Redução de JavaScript desnecessário
-
-Imagens 3D e vídeos não podem prejudicar significativamente o carregamento.
-
----
-
-# 33. SEO
-
-Cada produto deve possuir:
-
-- Title
-- Description
-- URL amigável
-- Open Graph
-- Imagem de compartilhamento
-- Structured Data quando apropriado
-
-Exemplo:
-
-`/produto/anel-solitario-dourado`
-
-Evitar URLs como:
-
-`/produto?id=123`
-
----
-
-# 34. Estrutura de dados
-
-Preparar produtos para campos como:
+Classifique suas conclusões como:
 
 ```text
-id
-name
-slug
-category
-subcategory
-brand
-description
-shortDescription
-price
-compareAtPrice
-discount
-images
-thumbnail
-stock
-sku
-material
-color
-size
-weight
-tags
-featured
-new
-bestSeller
-promotion
-createdAt
-updatedAt
+CONFIRMADO
+PROVÁVEL
+HIPÓTESE
+DESCONHECIDO
 ```
 
-Campos específicos devem ser opcionais de acordo com a categoria.
+Não implemente uma solução baseada apenas em uma hipótese se for possível investigar o código e confirmar a causa.
 
 ---
 
-# 35. Administração
+# 3. REQUISITO 1 — QR CODE DO PIX
 
-Se houver backend, criar área administrativa.
+Atualmente não existe uma área adequada para configurar uma imagem de QR Code do Pix para que o usuário possa utilizá-la para pagamento.
 
-## Produtos
+Precisamos implementar isso.
 
-- Criar
-- Editar
-- Excluir
-- Ativar
-- Desativar
-- Alterar preço
-- Alterar estoque
-- Adicionar fotos
-- Criar categorias
-- Criar promoções
+## O que deve acontecer
 
-## Pedidos
+Deve existir uma forma para o administrador configurar a **imagem do QR Code do Pix**.
 
-- Visualizar
-- Alterar status
-- Consultar detalhes
+Essa configuração deve ser persistente.
 
-## Categorias
-
-- Criar
-- Editar
-- Excluir
-- Organizar
-
-## Loja
-
-Configurar:
-
-- Nome
-- Logo
-- WhatsApp
-- Instagram
-- E-mail
-- Endereço
-- Horários
-- Redes sociais
-
----
-
-# 36. Dashboard administrativo
-
-Criar dashboard com:
-
-- Total de produtos
-- Produtos ativos
-- Produtos em promoção
-- Produtos sem estoque
-- Pedidos
-- Valor total dos pedidos
-- Produtos mais visualizados
-- Produtos mais vendidos
-
-Utilizar gráficos somente quando houver dados reais.
-
----
-
-# 37. Arquitetura
-
-Organizar o código profissionalmente.
-
-Utilizar:
-
-- Componentes reutilizáveis
-- Separação de responsabilidades
-- Hooks
-- Services
-- Types
-- Utils
-- Config
-- Constants
-- Validação
-- Tratamento de erros
-
-Evitar:
-
-- Arquivos gigantes
-- Código duplicado
-- Componentes monolíticos
-- Valores hardcoded desnecessários
-- Gambiarra
-- Dependências desnecessárias
-
----
-
-# 38. Tecnologias
-
-Caso o projeto já possua uma stack definida, respeitá-la.
-
-Se nenhuma stack estiver definida, uma sugestão é:
-
-## Frontend
-
-- React
-- TypeScript
-- Vite ou Next.js
-- Tailwind CSS
-- Framer Motion
-
-## 3D
-
-- Three.js
-- React Three Fiber
-- Drei
-
-## Ícones
-
-- Lucide React
-
-## Validação
-
-- Zod
-
-Não instalar dezenas de bibliotecas sem necessidade.
-
----
-
-# 39. Componentização
-
-Criar componentes reutilizáveis, por exemplo:
+Depois que o administrador configurar a imagem:
 
 ```text
-Header
-Navbar
-MobileMenu
-Hero
-CategoryCard
-ProductCard
-ProductGrid
-ProductGallery
-ProductDetails
-FilterSidebar
-FilterDrawer
-SearchBar
-Cart
-CartItem
-FavoriteButton
-Toast
-Modal
-Footer
-SectionTitle
-Badge
-Button
-Loading
-Skeleton
+ADMIN
+  ↓
+configura QR Code
+  ↓
+dados persistidos
+  ↓
+área pública/usuário
+  ↓
+usuário visualiza o QR Code
 ```
 
----
+## Antes de implementar
 
-# 40. Estados da interface
+Verifique se o projeto já possui:
 
-## Loading
+- sistema de upload;
+- armazenamento de imagens;
+- tabela de configurações;
+- sistema de mídia;
+- storage;
+- estrutura de configurações administrativas;
+- mecanismo utilizado pelos produtos para armazenar imagens.
 
-Mostrar skeleton.
+Se já existir uma solução adequada, **REUTILIZE-A**.
 
-## Erro
+Não crie um segundo sistema de upload desnecessariamente.
 
-Mostrar mensagem amigável.
+## Requisitos
 
-## Produto inexistente
+O administrador deve conseguir:
 
-Mostrar página 404 apropriada.
+- configurar o QR Code;
+- visualizar a configuração;
+- alterar o QR Code posteriormente;
+- salvar a alteração.
 
-## Sem resultados
+O usuário deve conseguir:
 
-Mostrar:
+- visualizar o QR Code configurado;
+- visualizar a imagem corretamente em celular e computador.
 
-> Não encontramos produtos para sua busca.
+Se nenhum QR Code estiver configurado:
 
-E sugerir outras categorias.
+- a página não pode quebrar;
+- não deve aparecer uma imagem quebrada;
+- trate a ausência de maneira segura.
 
-## Sem estoque
+## Importante
 
-Mostrar:
+Não coloque uma imagem fixa diretamente no frontend.
 
-> Produto indisponível.
+O QR Code deve vir da configuração persistida.
 
----
+Não coloque dados sensíveis no frontend ou em variáveis `VITE_*` se não forem destinados ao cliente.
 
-# 41. Segurança
-
-Se houver backend:
-
-- Validar dados no servidor.
-- Sanitizar entradas.
-- Proteger endpoints.
-- Implementar autenticação corretamente.
-- Nunca expor secrets.
-- Utilizar variáveis de ambiente.
-- Não colocar senhas ou tokens diretamente no código.
-
-Nunca confiar somente no frontend para regras de segurança.
-
----
-
-# 42. Experiência premium
-
-Adicionar detalhes que façam o site parecer realmente profissional:
-
-- Loading inicial sofisticado
-- Transição entre páginas
-- Cursor premium no desktop
-- Hover nos produtos
-- Imagens em alta qualidade
-- Seções com parallax
-- Reflexos dourados
-- Texturas discretas
-- Glassmorphism quando apropriado
-- Sombras suaves
-- Bordas finas
-- Espaçamento generoso
-- Animações de entrada no scroll
-
-A estética deve ser luxuosa, mas limpa.
+Utilize a arquitetura existente do projeto.
 
 ---
 
-# 43. Dark / Light Mode
+# 4. REQUISITO 2 — BOTÃO DE NAVEGAÇÃO MOBILE
 
-Se fizer sentido, implementar:
+Existe um problema no botão de navegação/menu no celular.
 
-## Dark Luxury
-
-Preto + dourado + branco.
-
-## Light Luxury
-
-Off-white + preto + dourado.
-
-A troca de tema deve possuir transição suave.
-
----
-
-# 44. Páginas necessárias
-
-Criar pelo menos:
+Atualmente:
 
 ```text
-/
- /catalogo
- /joias
- /semi-joias
- /perfumes
- /novidades
- /ofertas
- /produto/[slug]
- /favoritos
- /carrinho
- /sobre
- /contato
- /politica-de-privacidade
- /termos
- /trocas-e-garantia
+usuário toca no botão
+        ↓
+nada acontece ou o comportamento não é o esperado
 ```
 
-Se houver autenticação:
+Você deve descobrir a causa real.
+
+Investigue:
+
+- estado do menu;
+- eventos de clique;
+- eventos de toque;
+- componente responsável;
+- renderização condicional;
+- `z-index`;
+- `position`;
+- `overflow`;
+- `pointer-events`;
+- overlay;
+- elementos sobrepostos;
+- sidebar;
+- header;
+- viewport;
+- breakpoints;
+- CSS;
+- JavaScript/TypeScript;
+- estado global, caso exista.
+
+Não simplesmente crie outro menu.
+
+Corrija o mecanismo existente sempre que possível.
+
+## Comportamento esperado
+
+No celular:
 
 ```text
-/login
-/cadastro
-/minha-conta
-/meus-pedidos
+usuário toca no botão
+        ↓
+menu/navigation abre
+        ↓
+links ficam acessíveis
+        ↓
+usuário pode navegar
+        ↓
+menu pode ser fechado
 ```
 
-Se houver administração:
+Se a arquitetura existente já possui um componente de menu, corrija esse componente.
+
+Não crie uma segunda implementação paralela.
+
+---
+
+# 5. REQUISITO 3 — RESPONSIVIDADE COMPLETA
+
+O site precisa funcionar corretamente em diferentes tamanhos de tela.
+
+No mínimo, valide:
+
+### Celulares
+
+- telas pequenas;
+- telas médias;
+- telas grandes.
+
+### Tablets
+
+- portrait;
+- landscape.
+
+### Computadores
+
+- notebooks;
+- desktops;
+- monitores maiores.
+
+A interface deve evitar:
+
+- conteúdo cortado;
+- botões inacessíveis;
+- texto saindo da tela;
+- cards quebrados;
+- imagens deformadas;
+- menus impossíveis de utilizar;
+- tabelas destruindo o layout;
+- elementos sobrepostos incorretamente;
+- overflow horizontal desnecessário.
+
+## IMPORTANTE
+
+Não faça:
+
+```css
+overflow-x: hidden;
+```
+
+apenas para esconder um problema.
+
+Descubra qual elemento está causando o overflow e corrija a causa.
+
+Também não altere o design visual inteiro.
+
+A responsividade deve preservar o design existente sempre que possível.
+
+## Escopo
+
+Corrija somente os problemas de responsividade encontrados que sejam necessários para tornar o site funcional nos diferentes dispositivos.
+
+Não aproveite a tarefa para redesenhar a interface.
+
+---
+
+# 6. REQUISITO 4 — BOTÃO PARA LOGIN NA ÁREA DO USUÁRIO
+
+Precisamos adicionar um botão na página/área de usuário.
+
+Quando o usuário clicar:
 
 ```text
-/admin
-/admin/produtos
-/admin/categorias
-/admin/pedidos
-/admin/clientes
-/admin/configuracoes
+Página do usuário
+        ↓
+Botão de entrar/login
+        ↓
+rota de login existente
+        ↓
+Tela de login
 ```
+
+## Regras
+
+Utilize a tela de login que já existe.
+
+Não crie:
+
+- novo sistema de login;
+- nova autenticação;
+- nova página de login;
+- novo mecanismo de sessão.
+
+Primeiro encontre a rota existente.
+
+Depois faça o botão utilizar essa rota.
+
+O botão deve funcionar tanto em celular quanto em computador.
+
+Não altere o sistema de autenticação existente.
 
 ---
 
-# 45. Fluxo principal do cliente
+# 7. REQUISITO 5 — ADMIN E ÁREA DO USUÁRIO DEVEM USAR OS MESMOS DADOS
 
-O fluxo principal deve ser:
+Este requisito é CRÍTICO.
+
+O administrador altera informações através da página de administração.
+
+Por exemplo:
+
+- nome do produto;
+- preço;
+- descrição;
+- imagens;
+- categoria;
+- estoque;
+- informações relacionadas ao produto;
+- outras informações que já podem ser alteradas pelo Admin.
+
+Quando o administrador alterar essas informações, a área do usuário deve mostrar os dados atualizados.
+
+O fluxo correto deve ser:
 
 ```text
-Home
+ADMIN
   ↓
-Categoria
+altera produto
   ↓
-Catálogo
+API/backend
   ↓
-Produto
+banco de dados
   ↓
-Adicionar ao carrinho
+usuário consulta os dados
   ↓
-Carrinho
-  ↓
-Revisar pedido
-  ↓
-Finalizar
-  ↓
-WhatsApp / Checkout
+usuário recebe dados atualizados
 ```
 
-Reduzir etapas desnecessárias.
+## Não pode existir
+
+Uma versão dos produtos no Admin e outra versão diferente no frontend.
+
+Não pode existir:
+
+```text
+Admin → Banco A
+
+Usuário → dados hardcoded
+```
+
+ou:
+
+```text
+Admin → banco
+
+Usuário → cópia antiga dos produtos
+```
+
+ou:
+
+```text
+Admin → API
+
+Usuário → informações escritas diretamente no componente
+```
+
+## Investigue especificamente
+
+Descubra:
+
+1. Onde os produtos são armazenados.
+2. Como o Admin lê os produtos.
+3. Como o Admin salva alterações.
+4. Qual endpoint/API é utilizado.
+5. Como a página pública busca produtos.
+6. Se existe cache.
+7. Se existe estado local desatualizado.
+8. Se existem mocks.
+9. Se existem dados hardcoded.
+10. Se existem duas fontes de verdade.
+
+## Objetivo
+
+Garantir uma única fonte de verdade para os dados.
+
+Não crie uma arquitetura nova se o projeto já possui uma.
+
+Corrija apenas o fluxo necessário.
 
 ---
 
-# 46. Conteúdo visual
+# 8. REQUISITO 6 — BOTÃO DE WHATSAPP
 
-As imagens dos produtos são parte fundamental do projeto.
+Existe um botão para o usuário entrar em contato com o proprietário através do WhatsApp.
 
-Priorizar:
+Quando o usuário clicar nesse botão, ele deve ser redirecionado corretamente para iniciar uma conversa com:
 
-- Fundo elegante
-- Boa iluminação
-- Alta resolução
-- Fotografia profissional
-- Enquadramento consistente
-- Destaque para detalhes
-- Brilho natural de metais e pedras
+```text
+14997252286
+```
 
-Não utilizar imagens aleatórias que não combinem entre si.
+O número deve ser utilizado corretamente no formato necessário para o link do WhatsApp.
 
-Se forem utilizados placeholders, deixar isso claro.
+O comportamento esperado é:
 
----
+```text
+Usuário
+   ↓
+clica em "Mandar mensagem"
+   ↓
+WhatsApp
+   ↓
+conversa com 14997252286
+```
 
-# 47. Identidade da marca
+Verifique se o botão atual já possui uma implementação.
 
-Criar identidade visual consistente em:
+Se possuir, corrija somente o necessário.
 
-- Botões
-- Cards
-- Header
-- Footer
-- Formulários
-- Produtos
-- Badges
-- Ícones
-- Animações
+Não crie múltiplos botões.
 
-O usuário deve sentir que está navegando dentro de uma única marca.
+Não altere outros links.
+
+Não substitua o sistema inteiro de contato.
 
 ---
 
-# 48. Qualidade do código
+# 9. REGRA ABSOLUTA DE PRESERVAÇÃO
 
-Antes de finalizar:
+Além dos seis requisitos acima, **NADA DEVE SER ALTERADO**.
 
-1. Revisar todos os componentes.
-2. Procurar código duplicado.
-3. Corrigir erros.
-4. Verificar imports.
-5. Verificar responsividade.
-6. Verificar console.
-7. Verificar links.
-8. Verificar navegação.
-9. Verificar formulários.
-10. Verificar carrinho.
-11. Verificar favoritos.
-12. Verificar filtros.
-13. Verificar pesquisa.
-14. Verificar animações.
-15. Verificar acessibilidade.
-16. Verificar performance.
+Isso significa:
 
-Não considerar o projeto concluído apenas porque ele abre no navegador.
+### NÃO alterar
 
----
+- identidade visual;
+- cores;
+- fontes;
+- logos;
+- textos;
+- produtos;
+- autenticação;
+- permissões;
+- banco de dados;
+- APIs;
+- rotas;
+- componentes;
+- páginas;
+- funcionalidades;
+- dependências;
+- configurações;
+- estrutura de pastas;
+- arquitetura;
+- infraestrutura;
 
-# 49. Testes
-
-Testar:
-
-- Navegação
-- Pesquisa
-- Filtros
-- Ordenação
-- Favoritos
-- Carrinho
-- Quantidades
-- Checkout
-- WhatsApp
-- Responsividade
-- Formulários
-- Estados vazios
-- Estados de erro
-- Loading
-- Links
-- Menu mobile
-
-Se houver backend, testar também:
-
-- API
-- Banco de dados
-- Autenticação
-- Autorização
-- CRUD
-- Validações
-- Tratamento de erros
+a menos que uma alteração seja **diretamente necessária** para implementar um dos requisitos deste prompt.
 
 ---
 
-# 50. Não fazer
+# 10. MUDANÇA MÍNIMA
 
-Não criar:
+Sempre escolha a solução que causar menor impacto.
 
-- Design genérico
-- Interface parecida com template gratuito
-- Excesso de dourado
-- Excesso de animações
-- Cards simples demais
-- Layout apertado
-- Texto ilegível
-- Botões pequenos
-- Imagens de baixa qualidade
-- Código desorganizado
-- Dados inventados
-- Funcionalidades falsas
-- Botões que não fazem nada
+Entre:
 
-Se uma funcionalidade ainda não possuir backend, criar uma estrutura clara para integração futura em vez de fingir que ela funciona.
+```text
+Solução A:
+alterar 2 arquivos e corrigir diretamente o problema
+```
 
----
+e:
 
-# 51. Prioridade das funcionalidades
+```text
+Solução B:
+refatorar 15 arquivos e reorganizar o sistema
+```
 
-## Prioridade 1
+prefira A.
 
-- Design premium
-- Responsividade
-- Catálogo
-- Categorias
-- Produtos
-- Página do produto
-- Pesquisa
-- Filtros
-- Carrinho
-- WhatsApp
-
-## Prioridade 2
-
-- Favoritos
-- Conta do cliente
-- Pedidos
-- Avaliações
-- Promoções
-- Kits
-
-## Prioridade 3
-
-- Dashboard
-- Analytics
-- 3D avançado
-- Personalização
-- Recursos avançados
+Não faça alterações abrangentes apenas porque tecnicamente seriam possíveis.
 
 ---
 
-# 52. Processo obrigatório de desenvolvimento
+# 11. CADA ALTERAÇÃO DEVE TER JUSTIFICATIVA
 
-Não saia criando código imediatamente.
+Antes de modificar qualquer arquivo, determine:
 
-Primeiro:
+```text
+Arquivo:
+Motivo:
+Requisito:
+Por que essa alteração é necessária:
+Impacto:
+```
 
-1. Analise todo o projeto existente.
-2. Identifique a stack.
-3. Identifique a estrutura atual.
-4. Identifique o que já está funcionando.
-5. Identifique problemas.
-6. Planeje a arquitetura.
-7. Planeje os componentes.
-8. Planeje as páginas.
-9. Planeje o fluxo do usuário.
-10. Depois implemente.
+Se você não conseguir justificar a alteração com um dos requisitos desta tarefa:
 
-Se o projeto já possuir código, **não apague funcionalidades existentes sem analisar antes**.
-
-Reaproveite o que estiver bem implementado.
+> **NÃO ALTERE O ARQUIVO.**
 
 ---
 
-# 53. Segunda revisão obrigatória
+# 12. NÃO CORRIJA PROBLEMAS FORA DO ESCOPO
 
-Depois da primeira implementação, faça uma segunda análise completa.
+Se durante a investigação você encontrar:
+
+- bugs antigos;
+- problemas de arquitetura;
+- código duplicado;
+- problemas de performance;
+- problemas de segurança não relacionados;
+- código desnecessário;
+- oportunidades de refatoração;
+- melhorias visuais;
+- melhorias de UX;
+
+não corrija.
+
+Registre no final:
+
+```text
+PROBLEMAS ENCONTRADOS FORA DO ESCOPO
+
+- problema X
+- problema Y
+- problema Z
+```
+
+Mas não modifique esses pontos.
+
+---
+
+# 13. VALIDAÇÃO OBRIGATÓRIA
+
+Depois de implementar, valide cada requisito individualmente.
+
+## TESTE 1 — PIX
+
+Verifique:
+
+- Admin consegue configurar QR Code;
+- configuração persiste;
+- reload mantém configuração;
+- usuário consegue visualizar;
+- imagem não quebra;
+- funciona em celular;
+- funciona em computador.
+
+## TESTE 2 — MENU MOBILE
+
+Verifique:
+
+- botão responde ao toque;
+- menu abre;
+- menu fecha;
+- links funcionam;
+- não existe overlay bloqueando;
+- não existe problema de z-index;
+- funciona em diferentes tamanhos de celular.
+
+## TESTE 3 — RESPONSIVIDADE
+
+Teste diferentes larguras.
 
 Procure:
 
-- Falhas de UX
-- Problemas de responsividade
-- Bugs
-- Layout quebrado
-- Animações ruins
-- Performance ruim
-- Código duplicado
-- Informações faltando
-- Componentes que deveriam ser reutilizados
-- Funcionalidades incompletas
+- overflow horizontal;
+- elementos cortados;
+- botões inacessíveis;
+- textos quebrados;
+- imagens quebradas;
+- menus quebrados.
 
-Depois corrija os problemas encontrados.
+## TESTE 4 — LOGIN
 
-Não entregue somente a primeira versão.
+Verifique:
+
+```text
+Página do usuário
+→ botão
+→ login existente
+```
+
+## TESTE 5 — ADMIN → USUÁRIO
+
+Faça uma alteração real em um produto pelo Admin.
+
+Por exemplo:
+
+```text
+Nome:
+Produto A
+→
+Produto B
+```
+
+Depois consulte a página do usuário e confirme que:
+
+```text
+Produto B
+```
+
+é exibido.
+
+Faça o mesmo, se possível, com outras propriedades existentes.
+
+## TESTE 6 — WHATSAPP
+
+Clique no botão.
+
+Confirme que o destino utiliza:
+
+```text
+14997252286
+```
 
 ---
 
-# 54. README
+# 14. TESTES TÉCNICOS
 
-Criar README completo explicando:
+Depois da implementação, execute os comandos existentes apropriados, como:
 
-- Objetivo do projeto
-- Stack utilizada
-- Requisitos
-- Instalação
-- Como executar
-- Como configurar variáveis de ambiente
-- Como adicionar produtos
-- Como alterar informações da loja
-- Como alterar imagens
-- Como alterar cores
-- Como configurar WhatsApp
-- Como executar testes
-- Como gerar build
-- Como publicar
-- Estrutura do projeto
+- typecheck;
+- lint;
+- testes;
+- build;
+- testes de integração;
+- testes existentes do projeto.
+
+Não invente comandos se eles não existirem.
+
+Primeiro descubra quais scripts estão definidos no projeto.
+
+Se algum teste já falhava antes das alterações, diferencie:
+
+```text
+falha pré-existente
+```
+
+de:
+
+```text
+falha causada pela alteração
+```
+
+Não esconda erros.
 
 ---
 
-# 55. Resultado esperado
+# 15. NÃO FAÇA COMMIT AUTOMATICAMENTE
 
-O resultado final deve parecer uma verdadeira loja online premium de joias, semi joias e perfumes.
+Não faça commit, push ou publicação do projeto a menos que isso seja solicitado explicitamente.
 
-Ao abrir o site, o usuário deve imediatamente perceber:
+Primeiro entregue o resultado da implementação e o relatório.
 
-> "Essa é uma loja sofisticada e profissional."
+---
 
-O site deve ser:
+# 16. RELATÓRIO FINAL
 
-- Bonito
-- Rápido
-- Responsivo
-- Elegante
-- Fácil de usar
-- Profissional
-- Escalável
-- Acessível
-- Otimizado para vendas
+Ao terminar, responda exatamente com esta estrutura:
 
-A prioridade geral é:
+## STATUS
 
-**QUALIDADE > EXPERIÊNCIA DO USUÁRIO > PERFORMANCE > ESTÉTICA > COMPLEXIDADE**
+Informe se os requisitos foram implementados.
 
-O resultado deve ser uma experiência de catálogo premium para uma marca de **joias, semi joias e perfumes**, com forte identidade visual, excelente apresentação dos produtos e estrutura preparada para evoluir futuramente para um e-commerce completo.
+## REQUISITOS IMPLEMENTADOS
+
+### 1. QR Code Pix
+Explique o que foi alterado.
+
+### 2. Navegação mobile
+Explique a causa encontrada e a correção.
+
+### 3. Responsividade
+Explique quais problemas diretamente relacionados foram corrigidos.
+
+### 4. Botão de login
+Explique a rota utilizada.
+
+### 5. Sincronização Admin → usuário
+Explique como os dados agora fluem.
+
+### 6. WhatsApp
+Confirme o número utilizado.
+
+## ARQUIVOS ALTERADOS
+
+Para cada arquivo:
+
+```text
+arquivo:
+motivo:
+requisito relacionado:
+```
+
+## TESTES EXECUTADOS
+
+Liste:
+
+```text
+comando:
+resultado:
+```
+
+## PROBLEMAS FORA DO ESCOPO
+
+Liste problemas encontrados que deliberadamente não foram modificados.
+
+## RISCOS
+
+Informe qualquer risco restante ou comportamento que não pôde ser completamente validado.
+
+---
+
+# REGRA FINAL E INEGOCIÁVEL
+
+Leia esta parte novamente antes de terminar:
+
+> **Você não recebeu autorização para melhorar o projeto em geral.**
+>
+> **Você recebeu autorização para corrigir somente os problemas especificados neste prompt.**
+>
+> **Qualquer alteração que não seja necessária para esses requisitos é proibida.**
+>
+> Preserve o código existente.
+>
+> Preserve as funcionalidades existentes.
+>
+> Preserve a arquitetura existente.
+>
+> Preserve o design existente.
+>
+> Preserve APIs e contratos existentes sempre que possível.
+>
+> Faça mudanças pequenas, isoladas e justificáveis.
+>
+> Não refatore por preferência.
+>
+> Não modernize por iniciativa própria.
+>
+> Não altere nada "aproveitando a oportunidade".
+>
+> Se algo não estiver relacionado diretamente aos requisitos, deixe como está.
+
+O objetivo final é:
+
+**CORRIGIR OS 6 PROBLEMAS SOLICITADOS E NÃO ALTERAR MAIS NADA.**

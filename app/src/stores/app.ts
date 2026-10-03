@@ -2,12 +2,13 @@
 // @ts-nocheck
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { PERSIST_VERSION, mergePersistedState, sanitizePersistedState } from './persist-migration'
 import type { Product, Category, Subcategory, Badge, StoreConfig } from '@/types'
 import { PRODUCTS as DEFAULT_PRODUCTS } from '@/data/products'
 import { CATEGORIES as DEFAULT_CATEGORIES, SUBCATEGORIES as DEFAULT_SUBCATEGORIES } from '@/config/navigation'
 import { STORE as DEFAULT_STORE } from '@/config/store'
 import { broadcast, subscribe, type SyncMessageType } from '@/lib/sync'
-import { hashPassword, verifyPassword } from '@/lib/crypto'
+import * as authClient from '@/lib/auth-client'
 
 export interface CategoryConfig {
   id: Category
@@ -51,11 +52,23 @@ export interface HomepageConfig {
   featuredProductIds: string[]
 }
 
+/**
+ * Usuario no cache de UI.
+ *
+ * `passwordHash` foi REMOVIDO do tipo. Nao e descuido: ele nao pode existir
+ * aqui, porque este objeto inteiro e serializado em `localStorage` pela
+ * persistencia do Zustand. Enquanto o campo existisse no tipo, qualquer
+ * `JSON.stringify(user)` o levaria para o disco do visitante -- e foi
+ * exatamente isso que colocava o hash de senha de cada cliente no navegador de
+ * cada cliente (S-03).
+ *
+ * Como a senha nunca vem mais do servidor (`toPublicUser` em
+ * `server/auth/session.ts` a omite), o tipo fica honesto.
+ */
 export interface User {
   id: string
   name: string
   email: string
-  passwordHash: string
   role: 'user' | 'admin'
   active: boolean
   createdAt: string
@@ -138,10 +151,24 @@ export interface AppState {
   promotions: Promotion[]
   stockMovements: StockMovement[]
   storeConfig: StoreConfig & { lowStockThreshold?: number }
+  /**
+   * Estado de sessao DERIVADO, usado apenas para renderizar a UI.
+   *
+   * `token` sumiu: o token vive em um cookie HttpOnly e nao e legivel por
+   * JavaScript. `isAdmin` continua aqui por conveniência de render, mas
+   * deliberadamente NAO e autoridade -- quem autoriza e `requireAdmin`, que
+   * le `users.role` no banco. Se alguem editar `joias-app` no localStorage para
+   * `isAdmin: true`, a tela pode mostrar o menu admin e nenhuma API vai
+   * responder.
+   *
+   * A populacao deste objeto passa a vir de `/api/auth/session`, nunca de
+   * `localStorage`.
+   */
   auth: {
     user: User | null
-    token: string | null
     isAdmin: boolean
+    /** `true` enquanto a consulta ao servidor nao respondeu. Evita piscar a UI. */
+    loading: boolean
   }
   lastSync: number
   ui: {
@@ -199,31 +226,51 @@ function nowISO(): string {
   return new Date().toISOString()
 }
 
-// Default admin credentials: admin@admin.com / admin123
-const DEFAULT_ADMIN_HASH = 'PBKDF2$100000$1b07e44b56a4b3f2cdc18b508228d860$b12d2a097dedbeea73f19890ad020d5c9ec9b2faa3a8cee5cc50ac22453965aa'
-const DEFAULT_ADMIN_USER: User = {
-  id: 'admin',
-  name: 'Administrador',
-  email: 'admin@admin.com',
-  passwordHash: DEFAULT_ADMIN_HASH,
-  role: 'admin',
-  active: true,
-  createdAt: new Date().toISOString(),
-  addresses: []
+/**
+ * Remove as chaves de autenticacao legadas do localStorage.
+ *
+ * `joias-auth-token` era um token que o proprio JavaScript lia e escrevia --
+ * dispensavel e perigoso. `joias-auth-user` guardava o objeto de usuario
+ * inteiro, incluindo `passwordHash`, e era a fonte de autoridade do
+ * `ProtectedRoute`. `joias-admin-credentials` guardava o hash da senha do
+ * admin, que a tela de configuracoes escrevia sem que o login deixasse de
+ * usa-lo (F-01).
+ *
+ * A funcao e chamada no logout e no boot. Nao e suficiente para a seguranca --
+ * quem chamar pode simplesmente escrever de novo -- mas remove o passivo de
+ * hashes de senha que sobraram no disco de quem usou a versao anterior.
+ */
+function clearLegacyAuthStorage(): void {
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.removeItem('joias-auth-token')
+    localStorage.removeItem('joias-auth-user')
+    localStorage.removeItem('joias-admin-credentials')
+  } catch {
+    // Safari em modo privado lanca em `localStorage`. Nao e motivo para
+    // interromper o logout: o cookie ja foi revogado no servidor.
+  }
 }
 
-// Default admin credentials: admin@gmail.com / admin123
-const DEFAULT_ADMIN_HASH_2 = 'PBKDF2$100000$4a2f9db446ac0889d2aaecb1d929fdad$ce2084680348449eb20c968ba24fddad295f16037742af42a54599e48f39fe8d'
-const DEFAULT_ADMIN_USER_2: User = {
-  id: 'admin2',
-  name: 'Administrador',
-  email: 'admin@gmail.com',
-  passwordHash: DEFAULT_ADMIN_HASH_2,
-  role: 'admin',
-  active: true,
-  createdAt: new Date().toISOString(),
-  addresses: []
-}
+/**
+ * NAO existe usuario administrador padrao neste arquivo.
+ *
+ * Antes havia dois admins com senha padrao e o hash PBKDF2 completo escrito
+ * como literal no codigo. Como o Vite empacota `src/` em `dist/assets/*.js`,
+ * esses hashes viravam texto publico: qualquer visitante podia extrair o hash
+ * e, pior, o `onRehydrateStorage` recriava os admins a cada carga da pagina,
+ * mesmo apos o usuario apaga-los do armazenamento (S-01, S-05).
+ *
+ * O administrador agora e um registro em `users`, criado por
+ * `npm run db:seed:admin`, que le a senha do ambiente. Nenhuma senha padrao
+ * existe no produto.
+ *
+ * O array `users` abaixo e um cache de UI para a listagem em
+ * `/admin/usuarios`. Nao participa de autenticacao nem de autorizacao: o
+ * `role` exibido ali reflete o que o servidor devolveu, e nenhuma operacao
+ * mutavel depende deste array. A migracao completa de usuarios para API e
+ * trabalho da Fase C.
+ */
 
 export const useAppStore = create<AppState & {
   addProduct: (p: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => Product
@@ -241,11 +288,6 @@ export const useAppStore = create<AppState & {
   addBanner: (b: Omit<HomepageConfig['banners'][0], 'id'>) => HomepageConfig['banners'][0]
   updateBanner: (id: string, updates: Partial<HomepageConfig['banners'][0]>) => void
   deleteBanner: (id: string) => void
-  registerUser: (data: { name: string; email: string; password: string }) => Promise<User>
-  registerAndLogin: (data: { name: string; email: string; password: string }) => Promise<{ user: User; token: string }>
-  loginUser: (email: string, password: string) => Promise<{ user: User; token: string } | null>
-  loginAdmin: (email: string, password: string) => Promise<{ user: User; token: string } | null>
-  logout: () => void
   updateUser: (id: string, updates: Partial<User>) => void
   deleteUser: (id: string) => void
   addMedia: (m: Omit<MediaFile, 'id' | 'createdAt'>) => MediaFile
@@ -258,22 +300,36 @@ export const useAppStore = create<AppState & {
   deletePromotion: (id: string) => void
   addStockMovement: (m: Omit<StockMovement, 'id' | 'createdAt'>) => StockMovement
   updateStoreConfig: (cfg: Partial<StoreConfig>) => void
+  hydrateStoreConfig: () => Promise<void>
+  hydrateCatalog: () => Promise<void>
   toggleSidebar: () => void
   setTheme: (t: 'dark' | 'light') => void
   resetToDefaults: () => void
+
+  /** Descobre a sessao em `/api/auth/session`. Unico populador de `auth`. */
+  hydrateSession: () => Promise<void>
+  /** Login real, unico caminho para admin ou cliente. */
+  loginWithPassword: (email: string, password: string) => Promise<User>
+  registerAndLogin: (data: { name: string; email: string; password: string }) => Promise<User>
+  /** Revoga no servidor e depois limpa o estado local. */
+  logout: () => Promise<void>
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
+  /** 403 do servidor significa "role no banco nao e admin". */
+  verifyAdminAccess: () => Promise<boolean>
 }>()(
   persist(
     (set, get) => ({
       products: [],
       categories: DEFAULT_CATEGORIES_CONFIG,
       homepage: DEFAULT_HOMEPAGE,
-      users: [DEFAULT_ADMIN_USER, DEFAULT_ADMIN_USER_2],
+      // Sem admins padrao. A lista vem do servidor; ver `hydrateSession`.
+      users: [],
       media: [],
       finance: [],
       promotions: [],
       stockMovements: [],
       storeConfig: DEFAULT_STORE,
-      auth: { user: null, token: null, isAdmin: false },
+      auth: { user: null, isAdmin: false, loading: true },
       lastSync: 0,
       ui: { sidebarOpen: false, theme: 'dark' },
 
@@ -287,6 +343,12 @@ export const useAppStore = create<AppState & {
         }
         set(state => ({ products: [...state.products, newProduct] }))
         broadcast('products:changed', { action: 'add', product: newProduct })
+        void fetch('/api/admin/products', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(productData),
+        }).catch(() => undefined)
         return newProduct
       },
 
@@ -298,11 +360,21 @@ export const useAppStore = create<AppState & {
         }))
         const product = get().products.find(p => p.id === id)
         if (product) broadcast('products:changed', { action: 'update', product })
+        void fetch(`/api/admin/products/${id}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(updates),
+        }).catch(() => undefined)
       },
 
       deleteProduct: (id) => {
         set(state => ({ products: state.products.filter(p => p.id !== id) }))
         broadcast('products:changed', { action: 'delete', productId: id })
+        void fetch(`/api/admin/products/${id}`, {
+          method: 'DELETE',
+          credentials: 'include',
+        }).catch(() => undefined)
       },
 
       addCategory: (catData) => {
@@ -413,117 +485,92 @@ export const useAppStore = create<AppState & {
         broadcast('homepage:changed', { action: 'banner:delete', bannerId: id })
       },
 
-registerUser: async (data) => {
-        const { email, password, name } = data
-        const normalizedEmail = email.toLowerCase().trim()
-        const exists = get().users.some(u => u.email.toLowerCase() === normalizedEmail)
-        if (exists) throw new Error('Email já cadastrado')
-        
-        const passwordHash = await hashPassword(password)
-        const newUser: User = {
-          id: generateId('u'),
-          name: name.trim(),
-          email: normalizedEmail,
-          passwordHash,
-          role: 'user',
-          active: true,
-          createdAt: nowISO(),
-          addresses: []
+/**
+       * Descobre a sessao no servidor. Chame uma vez, na montagem do app.
+       *
+       * Este e o unico ponto que preenche `auth`. Tudo o mais consome o que
+       * aqui foi resolvido a partir de `sessions JOIN users`.
+       */
+      hydrateSession: async () => {
+        try {
+          const user = await authClient.fetchSession()
+          set({
+            auth: {
+              user: user as User | null,
+              isAdmin: user?.role === 'admin',
+              loading: false,
+            },
+          })
+        } catch {
+          set({ auth: { user: null, isAdmin: false, loading: false } })
         }
-        set(state => ({ users: [...state.users, newUser] }))
-        broadcast('users:changed', { action: 'add', user: newUser })
-        return newUser
       },
 
+      /** Login real. `loginAdmin` e `loginUser` viraram o mesmo endpoint. */
+      loginWithPassword: async (email, password) => {
+        const user = await authClient.login(email, password)
+        set({ auth: { user: user as User, isAdmin: user.role === 'admin', loading: false } })
+        return user
+      },
+
+      /**
+       * Registro real no servidor.
+       *
+       * `role` nao e parametro: o endpoint `/api/auth/register` fixa `user` no
+       * banco e ignora o que o cliente mandar. Nao ha caminho no cliente para
+       * criar admin.
+       */
       registerAndLogin: async (data) => {
-        const newUser = await get().registerUser(data)
-        const token = generateId('tk_')
-        set(state => ({
-          auth: { user: newUser, token, isAdmin: false }
-        }))
-        localStorage.setItem('joias-auth-token', token)
-        localStorage.setItem('joias-auth-user', JSON.stringify(newUser))
-        broadcast('users:changed', { action: 'login', user: newUser })
-        return { user: newUser, token }
+        const user = await authClient.register(data.name, data.email, data.password)
+        set({ auth: { user: user as User, isAdmin: user.role === 'admin', loading: false } })
+        return user
       },
 
-      loginUser: async (email, password) => {
-        const user = get().users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.active)
-        if (!user || user.role !== 'user') return null
-        const valid = await verifyPassword(password, user.passwordHash)
-        if (!valid) return null
-        
-        const token = generateId('tk_')
-        const updatedUser = { ...user, lastLoginAt: nowISO() }
-        set(state => ({
-          users: state.users.map(u => u.id === user.id ? updatedUser : u),
-          auth: { user: updatedUser, token, isAdmin: false }
-        }))
-        broadcast('users:changed', { action: 'login', user: updatedUser })
-        return { user: updatedUser, token }
-      },
-
-loginAdmin: async (email, password) => {
-        // Check default admin users in users array
-        const adminEmails = ['admin@admin.com', 'admin@gmail.com']
-        const defaultAdmin = get().users.find(u => u.role === 'admin' && adminEmails.includes(u.email))
-        if (defaultAdmin) {
-          const valid = await verifyPassword(password, defaultAdmin.passwordHash)
-          if (valid && adminEmails.includes(email)) {
-            const token = generateId('tk_admin_')
-            const adminUser = { ...defaultAdmin, lastLoginAt: nowISO() }
-            set(state => ({ auth: { user: adminUser, token, isAdmin: true } }))
-            return { user: adminUser, token }
-          }
+      /**
+       * Logout real: revoga no banco e THEN limpa o estado local.
+       *
+       * A ordem e o ponto. Limpar so o estado local deixaria a sessao valida no
+       * servidor ate o TTL, e o cookie continuaria aceito. Se a chamada
+       * falhar, o estado local e limpo de todo modo -- senao o usuario fica
+       * preso numa tela de "logado" que nao corresponde a nada.
+       */
+      logout: async () => {
+        try {
+          await authClient.logout()
+        } catch {
+          // Falha de rede nao pode impedir o usuario de sair da tela.
         }
-
-        const envEmail = import.meta.env.VITE_ADMIN_EMAIL
-        const envHash = import.meta.env.VITE_ADMIN_PASSWORD_HASH
-        
-        if (!envEmail || !envHash) {
-          const stored = localStorage.getItem('joias-admin-credentials')
-          if (stored) {
-            const creds = JSON.parse(stored)
-            const valid = await verifyPassword(password, creds.passwordHash)
-            if (valid && email === creds.email) {
-              const token = generateId('tk_admin_')
-              const adminUser: User = {
-                id: 'admin',
-                name: 'Administrador',
-                email: creds.email,
-                passwordHash: creds.passwordHash,
-                role: 'admin',
-                active: true,
-                createdAt: nowISO()
-              }
-              set(state => ({ auth: { user: adminUser, token, isAdmin: true } }))
-              return { user: adminUser, token }
-            }
-          }
-          return null
-        }
-        
-        const valid = await verifyPassword(password, envHash)
-        if (!valid || email !== envEmail) return null
-        
-        const token = generateId('tk_admin_')
-        const adminUser: User = {
-          id: 'admin',
-          name: 'Administrador',
-          email: envEmail,
-          passwordHash: envHash,
-          role: 'admin',
-          active: true,
-          createdAt: nowISO()
-        }
-        set(state => ({ auth: { user: adminUser, token, isAdmin: true } }))
-        return { user: adminUser, token }
+        clearLegacyAuthStorage()
+        set({ auth: { user: null, isAdmin: false, loading: false } })
       },
 
-      logout: () => {
-        set(state => ({ auth: { user: null, token: null, isAdmin: false } }))
+      /**
+       * Troca de senha no servidor.
+       *
+       * Lanca `AuthError` para a tela tratar. Nao existe mais gravacao em
+       * `joias-admin-credentials`: e o que fazia F-01.
+       */
+      changePassword: async (currentPassword, newPassword) => {
+        await authClient.changePassword(currentPassword, newPassword)
       },
 
+      /**
+       * Confirma autorizacao real no servidor.
+       *
+       * Usado pelo `AdminRoute`. Um `403` aqui significa que o `role` no banco
+       * nao e admin, por mais que o `localStorage` diga o contrario.
+       */
+      verifyAdminAccess: async () => {
+        const user = await authClient.verifyAdminAccess()
+        if (!user) {
+          set({ auth: { user: null, isAdmin: false, loading: false } })
+          return false
+        }
+        set({ auth: { user: user as User, isAdmin: true, loading: false } })
+        return true
+      },
+
+      /** Listagem de usuarios para `/admin/usuarios`. Cache de UI, sem autoridade. */
       updateUser: (id, updates) => {
         set(state => ({
           users: state.users.map(u => u.id === id ? { ...u, ...updates } : u)
@@ -615,6 +662,75 @@ loginAdmin: async (email, password) => {
       updateStoreConfig: (cfg) => {
         set(state => ({ storeConfig: { ...state.storeConfig, ...cfg } }))
         broadcast('settings:changed', { action: 'update', config: get().storeConfig })
+
+        // Persiste no servidor. Se a chamada falhar, o estado local ja foi
+        // atualizado; o usuario vera a mudanca ate recarregar, mas como
+        // qualquer outro save do admin. O `hydrateStoreConfig` no boot e o
+        // lugar onde o servidor volta a ser a fonte de verdade.
+        void fetch('/api/store-config', {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ data: get().storeConfig }),
+        }).catch(() => {
+          // Offline ou sem sessao admin: ignora para nao quebrar o fluxo da UI.
+        })
+      },
+
+      hydrateStoreConfig: async () => {
+        try {
+          const response = await fetch('/api/store-config', {
+            method: 'GET',
+            credentials: 'include',
+            headers: { 'cache-control': 'no-cache' },
+          })
+          if (!response.ok) return
+          const payload = (await response.json()) as { config?: Partial<StoreConfig> }
+          if (payload?.config) {
+            set(state => ({ storeConfig: { ...state.storeConfig, ...payload.config } }))
+          }
+        } catch {
+          // Sem network ou endpoint indisponivel: mantem o que esta no cache.
+        }
+      },
+
+      hydrateCatalog: async () => {
+        try {
+          const response = await fetch('/api/products', {
+            method: 'GET',
+            credentials: 'include',
+            headers: { 'cache-control': 'no-cache' },
+          })
+          if (response.ok) {
+            const payload = (await response.json()) as { data?: Product[] }
+            if (payload?.data && payload.data.length > 0) {
+              set(state => ({ products: payload.data! }))
+            }
+          }
+          const catRes = await fetch('/api/categories', {
+            method: 'GET',
+            credentials: 'include',
+          })
+          if (catRes.ok) {
+            const payload = (await catRes.json()) as { data?: Category[] }
+            if (payload?.data && payload.data.length > 0) {
+              const cats = payload.data.map((c: any) => ({
+                id: c.id as Category,
+                name: c.name,
+                description: c.description || '',
+                image: c.image || '',
+                order: c.order ?? 0,
+                featured: c.featured || false,
+                active: c.active !== false,
+                subcategories: [],
+              }))
+              set(state => ({ categories: cats as CategoryConfig[] }))
+            }
+          }
+          void fetch('/api/store-config').catch(() => undefined)
+        } catch {
+          // Offline ou sem rede: mantem os dados locais (ULTIMAS) como fallback.
+        }
       },
 
       toggleSidebar: () => set(state => ({ ui: { ...state.ui, sidebarOpen: !state.ui.sidebarOpen } })),
@@ -626,15 +742,18 @@ resetToDefaults: () => {
           products: defaults,
           categories: DEFAULT_CATEGORIES_CONFIG,
           homepage: DEFAULT_HOMEPAGE,
-          users: [DEFAULT_ADMIN_USER, DEFAULT_ADMIN_USER_2],
+          // Nao recria admins: o reset de conteudo da loja nao pode fabricar
+          // credencial de administracao (S-05).
+          users: [],
           media: [],
           finance: [],
           promotions: [],
           stockMovements: [],
           storeConfig: DEFAULT_STORE,
-          auth: { user: null, token: null, isAdmin: false },
+          auth: { user: null, isAdmin: false, loading: false },
           lastSync: Date.now()
         })
+        clearLegacyAuthStorage()
         localStorage.removeItem('joias-products')
         broadcast('full:sync', { action: 'reset' })
       }
@@ -642,6 +761,19 @@ resetToDefaults: () => {
     {
       name: 'joias-app',
       storage: createJSONStorage(() => localStorage),
+      /**
+       * O que vai para o disco.
+       *
+       * `auth` NAO e persistido. Antes, o `ProtectedRoute` reidratava a sessao
+       * a partir de `localStorage` e, na primeira carga, a tela achava que o
+       * usuario estava logado antes de qualquer consulta ao servidor. Como o
+       * cookie HttpOnly nao e legivel por JS, a unica forma de a UI saber o
+       * estado da sessao e perguntar: e o que `hydrateSession` faz no boot.
+       *
+       * `users` continua persistido porque `/admin/usuarios` e uma tela de
+       * listagem legada. Como `User` nao tem mais `passwordHash`, o que vai
+       * para o disco nao contem nenhum hash de senha.
+       */
       partialize: (state) => ({
         products: state.products,
         categories: state.categories,
@@ -654,7 +786,33 @@ resetToDefaults: () => {
         storeConfig: state.storeConfig,
         ui: state.ui
       }),
-onRehydrateStorage: () => (state) => {
+      /**
+       * Fronteira de migracao v0 -> v1.
+       *
+       * `migrate` so roda quando a versao do payload difere da atual. O payload
+       * legado foi gravado com `version: 0`, entao passa por aqui e tem o
+       * `auth` antigo e os `users[].passwordHash` removidos.
+       */
+      version: PERSIST_VERSION,
+      migrate: () => sanitizePersistedState,
+      /**
+       * Roda em TODA hidratacao, inclusive quando a versao ja bate. E aqui que
+       * `auth` e fixado no estado em memoria e os segredos sao limpos de novo,
+       * para que um payload editado a mao nao injete sessao nem hash.
+       */
+      merge: mergePersistedState,
+onRehydrateStorage: () => (state, error) => {
+        if (error) {
+          // Corrompido ou de versao anterior: descarta em vez de tentar
+          // adivinhar. Um estado malformado que restaura um `auth` antigo seria
+          // exatamente o que a Fase B remove.
+          try {
+            localStorage.removeItem('joias-app')
+          } catch {
+            // Sem acesso ao storage: segue com o estado inicial.
+          }
+          return
+        }
         if (!state) return
         if (state.products.length === 0) {
           state.products = DEFAULT_PRODUCTS.map(p => ({ ...p }))
@@ -665,12 +823,10 @@ onRehydrateStorage: () => (state) => {
         if (!state.homepage.sections.length) {
           state.homepage = DEFAULT_HOMEPAGE
         }
-        // Restore default admin users if missing
-        const adminEmails = ['admin@admin.com', 'admin@gmail.com']
-        const hasAdmin = state.users.some(u => adminEmails.includes(u.email))
-        if (!hasAdmin) {
-          state.users = [...state.users, DEFAULT_ADMIN_USER, DEFAULT_ADMIN_USER_2]
-        }
+        // Admins NAO sao recriados aqui. Este bloco e a origem de S-05: a cada
+        // carga da pagina, se faltasse um admin na lista local, ele voltava
+        // com a senha padrao. O administrador agora vive em `users` no banco.
+        clearLegacyAuthStorage()
       }
     }
   )

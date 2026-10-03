@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Heart, Menu, Moon, Search, ShoppingBag, Sun } from 'lucide-react'
+import { Heart, LogIn, LogOut, Menu, Moon, Search, ShoppingBag, Sun } from 'lucide-react'
 import { NAV_LINKS } from '@/config/navigation'
 import { STORE } from '@/config/store'
+import { useAppStore } from '@/stores/app'
 import { useCartStore } from '@/stores/cart'
 import { useFavoritesStore } from '@/stores/favorites'
 import { useThemeStore } from '@/stores/theme'
@@ -21,6 +22,7 @@ export function Header({ className }: { className?: string }) {
   const favCount = useFavoritesStore((s) => s.ids.length)
   const { theme, toggle } = useThemeStore()
   const navigate = useNavigate()
+  const auth = useAppStore((s) => s.auth)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -152,6 +154,29 @@ export function Header({ className }: { className?: string }) {
                   )}
                 </AnimatePresence>
               </button>
+              {auth.user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void useAppStore.getState().logout().then(() => navigate('/'))
+                  }}
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-stone-mid transition-all duration-300 hover:bg-red/10 hover:text-red lg:h-10 lg:w-10 dark:text-stone-soft"
+                  aria-label="Sair da conta"
+                  title={`Sair (${auth.user.name})`}
+                >
+                  <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-stone-mid transition-all duration-300 hover:bg-gold/10 hover:text-gold lg:h-10 lg:w-10 dark:text-stone-soft"
+                  aria-label="Entrar ou criar conta"
+                  title="Entrar"
+                >
+                  <LogIn className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}

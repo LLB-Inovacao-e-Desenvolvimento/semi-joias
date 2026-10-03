@@ -7,10 +7,7 @@ import { QuickView } from '../product/QuickView'
 import { Product3DModal } from '../product/Product3DModal'
 import { Toaster } from '../ui/Toaster'
 import { ScrollToTop } from './ScrollToTop'
-import { WhatsAppFloat } from './WhatsAppFloat'
-import { HAS_WHATSAPP } from '@/config/store'
 import { BottomNav } from './BottomNav'
-import { FloatingCartButton, FloatingActionMenu } from './FloatingCartButton'
 
 export function Layout() {
   return (
@@ -27,14 +24,11 @@ export function Layout() {
         <Outlet />
       </motion.main>
       <Footer />
-      {HAS_WHATSAPP && <WhatsAppFloat />}
       <CartDrawer />
       <QuickView />
       <Product3DModal />
       <Toaster />
       <BottomNav />
-      <FloatingCartButton />
-      <FloatingActionMenu />
     </div>
   )
 }

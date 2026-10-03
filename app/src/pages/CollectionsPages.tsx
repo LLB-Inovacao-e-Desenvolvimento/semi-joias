@@ -14,7 +14,9 @@ export function NewsPage() {
   )
 
   return (
-    <div className="container-lux pt-36 pb-20 md:pt-40">
+    <div className="container-lux pt-24 pb-20 lg:pt-36 lg:pb-20">
+
+
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
@@ -44,7 +46,9 @@ export function OffersPage() {
   )
 
   return (
-    <div className="container-lux pt-36 pb-20 md:pt-40">
+    <div className="container-lux pt-24 pb-20 lg:pt-36 lg:pb-20">
+
+
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}

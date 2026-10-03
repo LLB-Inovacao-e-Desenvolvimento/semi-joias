@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { Heart } from 'lucide-react'
+import { ArrowLeft, Heart } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useAppStore } from '@/stores/app'
 import { useFavoritesStore } from '@/stores/favorites'
 import { ProductGrid } from '@/components/product/ProductGrid'
@@ -14,15 +15,23 @@ export function FavoritesPage() {
   const favorites = storeProducts.filter((p) => ids.includes(p.id))
 
   return (
-    <div className="container-lux pt-36 pb-20 md:pt-40">
+    <div className="container-lux pt-24 pb-20 lg:pt-36 lg:pb-20">
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className="mb-10"
+        className="mb-8"
       >
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-sm text-stone-mid hover:text-gold transition-colors mb-4"
+          aria-label="Voltar ao início"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+          Voltar
+        </Link>
         <p className="eyebrow">Sua seleção</p>
-        <h1 className="mt-4 font-display text-4xl font-medium tracking-tight text-noir dark:text-ivory md:text-5xl">
+        <h1 className="mt-3 font-display text-4xl font-medium tracking-tight text-noir dark:text-ivory md:text-5xl">
           Meus favoritos
         </h1>
         <p className="mt-3 text-sm text-stone-mid">

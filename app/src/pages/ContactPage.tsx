@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { MessageCircle, Mail, MapPin, Clock, Send } from 'lucide-react'
+import { MessageCircle, Mail, MapPin, Clock, Send, QrCode } from 'lucide-react'
 import { STORE } from '@/config/store'
 import { SectionTitle } from '@/components/ui/SectionTitle'
 import { openWhatsAppContact } from '@/utils/whatsapp'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { useAppStore } from '@/stores/app'
 
 export function ContactPage() {
   usePageMeta('Fale conosco', 'Atendimento pelo WhatsApp, e-mail e redes sociais.')
@@ -32,7 +33,7 @@ export function ContactPage() {
   }
 
   return (
-    <div className="container-lux pt-36 pb-20 md:pt-40">
+    <div className="container-lux pt-24 pb-20 lg:pt-36 lg:pb-20">
       <SectionTitle
         eyebrow="Fale conosco"
         title="Estamos aqui para você"
@@ -121,6 +122,19 @@ export function ContactPage() {
               Chamar agora
             </button>
           </div>
+          {STORE.qrCodeUrl && (
+            <div className="card-lux p-6">
+              <h3 className="flex items-center gap-2.5 font-display text-lg font-medium text-noir dark:text-ivory">
+                <QrCode className="h-5 w-5 text-gold" strokeWidth={1.75} /> QR Code Pix
+              </h3>
+              <img
+                src={STORE.qrCodeUrl}
+                alt="QR Code Pix"
+                className="mt-4 w-full max-w-64 h-auto rounded-lg object-cover"
+              />
+              <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">Escaneie para pagar com PIX</p>
+            </div>
+          )}
           <div className="card-lux p-6">
             <h3 className="flex items-center gap-2.5 font-display text-lg font-medium text-noir dark:text-ivory">
               <Mail className="h-5 w-5 text-gold" strokeWidth={1.75} /> E-mail

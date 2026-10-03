@@ -1,21 +1,26 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   Store, Shield, Palette, Database, Download, Upload,
-  Save, X, CheckCircle, AlertCircle, Eye, EyeOff,
+  Save, CheckCircle, AlertCircle, Eye, EyeOff,
   RefreshCw, Trash2, Mail
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'
+import { AuthError } from '@/lib/auth-client'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/utils/cn'
-import { hashPassword, verifyPassword } from '@/lib/crypto'
+import { compressImage, validateImage } from '@/lib/image-utils'
 
 export function AdminSettingsPage() {
-  const { storeConfig, updateStoreConfig, resetToDefaults, users } = useAppStore()
+  const { storeConfig, updateStoreConfig, resetToDefaults, users, changePassword } = useAppStore()
 
   const [activeTab, setActiveTab] = useState(0)
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [qrError, setQrError] = useState('')
+  const [qrUploading, setQrUploading] = useState(false)
+
+  const qrFileRef = useRef<HTMLInputElement | null>(null)
 
   // Store settings form
   const [storeForm, setStoreForm] = useState({
@@ -32,13 +37,15 @@ export function AdminSettingsPage() {
     currency: storeConfig.currency,
     installments: storeConfig.installments,
     promoBanner: storeConfig.promoBanner,
-    lowStockThreshold: storeConfig.lowStockThreshold || 5
+    lowStockThreshold: storeConfig.lowStockThreshold || 5,
+    qrCodeUrl: storeConfig.qrCodeUrl || ''
   })
 
-  // Admin credentials form
+  // Form de troca de senha do administrador. Sem campo de email: `users.email`
+  // e a identidade de login e mudar email por uma tela de configuracoes criaria
+  // divergencia entre o que a tela mostra e o que o banco aceita.
   const [adminForm, setAdminForm] = useState({
     currentPassword: '',
-    newEmail: '',
     newPassword: '',
     confirmPassword: ''
   })
@@ -58,6 +65,34 @@ export function AdminSettingsPage() {
   const showToast = (type: 'success' | 'error', text: string) => {
     setMsg({ type, text })
     setTimeout(() => setMsg(null), 3000)
+  }
+
+  const handleQrCodeFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setQrError('')
+    setQrUploading(true)
+    try {
+      const validation = validateImage(file)
+      if (!validation.valid) {
+        setQrError(validation.error || 'Arquivo inválido')
+        showToast('error', validation.error || 'Arquivo inválido')
+        return
+      }
+      const compressed = await compressImage(file, { maxWidth: 512, maxHeight: 512, quality: 0.9, format: 'png' })
+      setStoreForm(prev => ({ ...prev, qrCodeUrl: compressed.dataUrl }))
+      showToast('success', 'QR Code atualizado. Clique em Salvar Configurações.')
+    } catch {
+      showToast('error', 'Erro ao processar imagem do QR Code')
+    } finally {
+      setQrUploading(false)
+      if (qrFileRef.current) qrFileRef.current.value = ''
+    }
+  }
+
+  const handleClearQrCode = () => {
+    setQrError('')
+    setStoreForm(prev => ({ ...prev, qrCodeUrl: '' }))
   }
 
   const handleStoreSave = async (e: React.FormEvent) => {
@@ -90,39 +125,24 @@ export function AdminSettingsPage() {
 
     setSaving(true)
     try {
-      const envHash = import.meta.env.VITE_ADMIN_PASSWORD_HASH
-      const stored = localStorage.getItem('joias-admin-credentials')
-      
-      let valid = false
-      if (envHash) {
-        valid = await verifyPassword(adminForm.currentPassword, envHash)
-      } else if (stored) {
-        const creds = JSON.parse(stored)
-        valid = await verifyPassword(adminForm.currentPassword, creds.passwordHash)
-      }
+      // Troca real no servidor: `POST /api/auth/password`.
+      //
+      // O fluxo antigo verificava a senha contra a variavel `VITE_*` de hash
+      // administrativo ou contra `joias-admin-credentials` e gravava o hash novo
+      // localmente, exibindo sucesso. O login continuava usando a senha antiga,
+      // porque o `loginAdmin` priorizava o hash do ambiente. Era F-01.
+      //
+      // Aqui o sucesso so aparece depois do `UPDATE` em `users.password_hash`,
+      // e o endpoint ainda revoga as outras sessoes do administrador.
+      await changePassword(adminForm.currentPassword, adminForm.newPassword)
 
-      if (!valid) {
-        showToast('error', 'Senha atual incorreta')
-        return
-      }
-
-      const newHash = await hashPassword(adminForm.newPassword)
-      const newEmail = adminForm.newEmail || (import.meta.env.VITE_ADMIN_EMAIL || (stored ? JSON.parse(stored).email : 'admin@loja.com'))
-      
-      const creds = { email: newEmail, passwordHash: newHash }
-      localStorage.setItem('joias-admin-credentials', JSON.stringify(creds))
-      
-      // Update store config email if changed
-      if (adminForm.newEmail) {
-        updateStoreConfig({ email: adminForm.newEmail })
-      }
-      
-      setAdminForm({ currentPassword: '', newEmail: '', newPassword: '', confirmPassword: '' })
+      setAdminForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
       setShowCurrentPassword(false)
       setShowNewPassword(false)
-      showToast('success', 'Credenciais administrativas atualizadas')
+      showToast('success', 'Senha do administrador alterada. Outros dispositivos precisarão entrar novamente.')
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Erro ao atualizar')
+      if (err instanceof AuthError) showToast('error', err.message)
+      else showToast('error', 'Erro ao atualizar')
     } finally {
       setSaving(false)
     }
@@ -334,6 +354,62 @@ export function AdminSettingsPage() {
                     <label className="mb-1 block text-sm font-medium text-noir dark:text-ivory">Alerta Estoque Baixo</label>
                     <input type="number" min="1" max="50" value={storeForm.lowStockThreshold} onChange={e => setStoreForm({ ...storeForm, lowStockThreshold: parseInt(e.target.value) || 5 })} className={inputCls} />
                   </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-medium text-noir dark:text-ivory">QR Code Pix</label>
+                    <div className="space-y-2">
+                      {storeForm.qrCodeUrl ? (
+                        <div className="flex items-center gap-4">
+                          <a href={storeForm.qrCodeUrl} target="_blank" rel="noopener noreferrer" className="block">
+                            <img
+                              src={storeForm.qrCodeUrl}
+                              alt="QR Code Pix"
+                              className="h-40 w-40 max-w-full rounded-lg object-contain border border-gold/20 bg-white"
+                            />
+                          </a>
+                          <div className="space-y-2">
+                            <p className="text-sm text-stone-mid dark:text-stone-soft">
+                              Imagem configurada. Substituir altera a imagem imediatamente após salvar.
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <Button type="button" variant="outline" size="sm" disabled={qrUploading} onClick={() => qrFileRef.current?.click()}>
+                                Substituir
+                              </Button>
+                              <Button type="button" variant="outline" size="sm" disabled={qrUploading || !storeForm.qrCodeUrl} onClick={handleClearQrCode} className="text-red border-red/20 hover:bg-red/5">
+                                Remover
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => qrFileRef.current?.click()}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') qrFileRef.current?.click() }}
+                          className="h-40 w-40 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-gold/30 bg-white/50 dark:bg-noir-3/50 cursor-pointer hover:border-gold"
+                        >
+                          <Upload aria-hidden className="h-6 w-6 text-gold" />
+                          <span className="text-xs text-stone-mid text-center px-2">Clique para enviar imagem (PNG/JPG/WebP)</span>
+                        </div>
+                      )}
+
+                      <input ref={qrFileRef} type="file" accept="image/*" hidden onChange={handleQrCodeFile} />
+
+                      <div className="grid gap-2">
+                        <label className="text-xs text-stone-mid dark:text-stone-soft">Ou informe uma URL já hospedada</label>
+                        <input
+                          value={storeForm.qrCodeUrl}
+                          onChange={(e) => setStoreForm({ ...storeForm, qrCodeUrl: e.target.value })}
+                          className={inputCls}
+                          placeholder="https://exemplo.com/qr-code.png"
+                        />
+                      </div>
+
+                      {qrError && (
+                        <p className="text-xs text-red-500">{qrError}</p>
+                      )}
+                    </div>
+                  </div>
                 </div>
                 <div>
                   <label className="mb-1 block text-sm font-medium text-noir dark:text-ivory">Banner Promocional (topo do site)</label>
@@ -353,10 +429,12 @@ export function AdminSettingsPage() {
               <div className="rounded-xl border border-gold/15 bg-white/50 p-6 dark:border-gold/20 dark:bg-noir-2/50">
                 <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-noir dark:text-ivory mb-6">
                   <Shield className="h-5 w-5 text-gold" strokeWidth={1.75} />
-                  Credenciais do Administrador
+                  Senha do Administrador
                 </h3>
                 <p className="text-sm text-stone-mid dark:text-stone-soft mb-6">
-                  Altere o email e senha de acesso ao painel administrativo. A senha é armazenada com hash seguro (PBKDF2).
+                  A senha é verificada e alterada no servidor (PBKDF2-SHA256, hash no banco). Após a troca,
+                  as sessões abertas em outros dispositivos são revogadas e a senha antiga deixa de funcionar.
+                  O email de acesso é definido no servidor, em <code className="px-1 bg-gold/10 rounded text-gold">users.email</code>.
                 </p>
                 <div className="space-y-4">
                   <div>
@@ -373,10 +451,6 @@ export function AdminSettingsPage() {
                         {showCurrentPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
                     </div>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-sm font-medium text-noir dark:text-ivory">Novo Email (opcional)</label>
-                    <input value={adminForm.newEmail} onChange={e => setAdminForm({ ...adminForm, newEmail: e.target.value })} className={inputCls} placeholder="novo@email.com" />
                   </div>
                   <div>
                     <label className="mb-1 block text-sm font-medium text-noir dark:text-ivory">Nova Senha <span className="text-red">*</span></label>
@@ -414,7 +488,7 @@ export function AdminSettingsPage() {
               </div>
 
               <div className="flex gap-3 justify-end">
-                <Button type="submit" disabled={saving} loading={saving}><Save className="h-4 w-4" strokeWidth={1.75} /> Salvar Credenciais</Button>
+                <Button type="submit" disabled={saving} loading={saving}><Save className="h-4 w-4" strokeWidth={1.75} /> Alterar Senha</Button>
               </div>
             </form>
           )}

@@ -6,7 +6,7 @@ export const STORE: StoreConfig = {
   description:
     'Uma curadoria premium de joias, semi joias e perfumes para quem valoriza sofisticação em cada detalhe.',
   logo: '/logo.jpeg',
-  whatsapp: '[WHATSAPP DA LOJA]',
+  whatsapp: '14997252286',
   instagram: '[INSTAGRAM DA LOJA]',
   facebook: '[FACEBOOK DA LOJA]',
   tiktok: '[TIKTOK DA LOJA]',
@@ -16,7 +16,8 @@ export const STORE: StoreConfig = {
   currency: 'BRL',
   installments: 3,
   promoBanner: 'Frete grátis em compras acima de R$ 199 · Parcele em até 3x · Embalagem especial para presente',
-  lowStockThreshold: 5
+  lowStockThreshold: 5,
+  qrCodeUrl: ''
 }
 
 export const WHATSAPP_NUMBER = STORE.whatsapp.replace(/\D/g, '')

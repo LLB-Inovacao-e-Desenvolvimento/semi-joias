@@ -1,0 +1,112 @@
+import { getDb } from '../../../server/db'
+import { products } from '../../../src/db/schema'
+import { readSessionCookie } from '../../../server/auth/cookie'
+import { resolveSession } from '../../../server/auth/session'
+import { readJson, parseBody, badRequest } from '../../../server/auth/body'
+import { z } from 'zod'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+const productSchema = z.object({
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  categoryId: z.string().min(1),
+  subcategory: z.string().optional().nullable(),
+  shortDescription: z.string().optional().nullable(),
+  richDescription: z.string().optional().nullable(),
+  price: z.number().min(0),
+  compareAtPrice: z.number().optional().nullable(),
+  discount: z.number().min(0).max(100).optional().nullable(),
+  stock: z.number().min(0).default(0),
+  sku: z.string().optional().nullable(),
+  tags: z.array(z.string()).optional(),
+  featured: z.boolean().optional(),
+  new: z.boolean().optional(),
+  bestSeller: z.boolean().optional(),
+  promotion: z.boolean().optional(),
+  badge: z.string().optional().nullable(),
+  color: z.string().optional().nullable(),
+  size: z.string().optional().nullable(),
+  weight: z.string().optional().nullable(),
+  benefits: z.array(z.string()).optional(),
+  details: z.any().optional().nullable(),
+  kit: z.any().optional().nullable(),
+  active: z.boolean().optional(),
+})
+
+function errorResponse(status: number, code: string, message: string): Response {
+  return new Response(JSON.stringify({ error: { code, message } }), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+  })
+}
+
+function requireAdmin(request: Request) {
+  return async () => {
+    const token = readSessionCookie(request)
+    const session = await resolveSession(token)
+    if (!session?.user || session.user.role !== 'admin') {
+      return errorResponse(403, 'forbidden', 'Acesso restrito a administradores.')
+    }
+    return null
+  }
+}
+
+function nowISO(): string {
+  return new Date().toISOString()
+}
+
+export async function POST(request: Request): Promise<Response> {
+  const guard = await requireAdmin(request)()
+  if (guard) return guard
+
+  const body = await readJson(request)
+  if (!body) return badRequest('Corpo invalido.')
+
+  const parsed = parseBody(body, productSchema)
+  if (!parsed.ok) return parsed.response
+
+  const data = parsed.data
+  const db = getDb()
+
+  const id = `p${Date.now()}`
+  const now = nowISO()
+
+  try {
+    await db.insert(products).values({
+      id,
+      name: data.name,
+      slug: data.slug,
+      categoryId: data.categoryId,
+      subcategory: data.subcategory || null,
+      shortDescription: data.shortDescription || null,
+      richDescription: data.richDescription || null,
+      price: data.price,
+      compareAtPrice: data.compareAtPrice || null,
+      discount: data.discount || null,
+      stock: data.stock,
+      sku: data.sku || null,
+      tags: data.tags || [],
+      featured: data.featured || false,
+      new: data.new || false,
+      bestSeller: data.bestSeller || false,
+      promotion: data.promotion || false,
+      badge: data.badge || null,
+      color: data.color || null,
+      size: data.size || null,
+      weight: data.weight || null,
+      benefits: data.benefits || [],
+      details: data.details ? JSON.stringify(data.details) : null,
+      kit: data.kit ? JSON.stringify(data.kit) : null,
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    return Response.json({ data: { id } }, { status: 201 })
+  } catch (err: any) {
+    console.error('[POST /api/admin/products]', err)
+    return errorResponse(500, 'insert_failed', 'Falha ao criar produto.')
+  }
+}

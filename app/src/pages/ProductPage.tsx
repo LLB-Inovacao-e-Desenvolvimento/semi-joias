@@ -109,7 +109,7 @@ export function ProductPage() {
 
   if (!product) {
     return (
-      <div className="container-lux flex min-h-[60vh] flex-col items-center justify-center pt-40 text-center">
+      <div className="container-lux flex min-h-[60vh] flex-col items-center justify-center pt-24 text-center lg:pt-40">
         <p className="font-display text-5xl text-gold">404</p>
         <h1 className="mt-4 font-display text-2xl text-noir dark:text-ivory">
           Produto não encontrado
@@ -183,7 +183,7 @@ export function ProductPage() {
   const details = product.details ?? {}
 
   return (
-    <div className="container-lux pt-36 pb-32 md:pt-40 md:pb-24">
+    <div className="container-lux pt-24 pb-20 lg:pt-36 lg:pb-20">
       <nav aria-label="Trilha de navegação" className="mb-8 text-xs text-stone-mid dark:text-stone-soft">
         <Link to="/" className="hover:text-gold">Início</Link>
         <span className="mx-2">/</span>

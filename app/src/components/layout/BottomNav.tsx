@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { 
-  Home, Grid, Heart, Search, Moon, Sun, ShoppingBag, 
-  MoreHorizontal, Sparkles, Tag, Info, Mail, MapPin 
+import {
+  Home, Grid, Heart, Search, Moon, Sun, ShoppingBag,
+  MoreHorizontal, Sparkles, Tag, Info, Mail, MapPin, LogIn, LogOut
 } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { STORE } from '@/config/store'
+import { useAppStore } from '@/stores/app'
 import { useCartStore } from '@/stores/cart'
 import { useFavoritesStore } from '@/stores/favorites'
 import { useThemeStore } from '@/stores/theme'
@@ -21,6 +22,13 @@ export function BottomNav() {
   const setCartOpen = useCartStore((s) => s.setOpen)
   const favCount = useFavoritesStore((s) => s.ids.length)
   const { theme, toggle } = useThemeStore()
+  const auth = useAppStore((s) => s.auth)
+
+  const handleLogout = async () => {
+    await useAppStore.getState().logout()
+    setMoreOpen(false)
+    navigate('/')
+  }
 
   const mainTabs = [
     { to: '/', label: 'Início', icon: Home, exact: true },
@@ -134,6 +142,29 @@ export function BottomNav() {
                       </span>
                     )}
                   </button>
+
+                  {auth.user ? (
+                    <button
+                      onClick={() => void handleLogout()}
+                      className="flex w-full items-center justify-between gap-4 rounded-xl border border-red/20 bg-red/5 px-4 py-3 transition-all duration-300 hover:bg-red/10 dark:bg-red/10"
+                    >
+                      <div className="flex items-center gap-3">
+                        <LogOut className="h-5 w-5 text-red" strokeWidth={1.75} />
+                        <span className="font-medium text-red">Sair da conta</span>
+                      </div>
+                    </button>
+                  ) : (
+                    <Link
+                      to="/login"
+                      onClick={() => setMoreOpen(false)}
+                      className="flex w-full items-center justify-between gap-4 rounded-xl border border-gold/15 bg-gold/10 px-4 py-3 transition-all duration-300 hover:border-gold/30 dark:bg-gold/10"
+                    >
+                      <div className="flex items-center gap-3">
+                        <LogIn className="h-5 w-5 text-gold" strokeWidth={1.75} />
+                        <span className="font-medium text-noir dark:text-ivory">Entrar ou criar conta</span>
+                      </div>
+                    </Link>
+                  )}
                 </div>
 
                 <p className="text-center text-[10px] tracking-[0.3em] text-gold/60 uppercase">

@@ -1,14 +1,18 @@
 import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { X } from 'lucide-react'
+import { LogIn, LogOut, X } from 'lucide-react'
 import { NAV_LINKS } from '@/config/navigation'
+import { useAppStore } from '@/stores/app'
 
 interface MobileMenuProps {
   onClose: () => void
 }
 
 export function MobileMenu({ onClose }: MobileMenuProps) {
+  const navigate = useNavigate()
+  const auth = useAppStore((s) => s.auth)
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -20,6 +24,12 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
       document.body.style.overflow = ''
     }
   }, [onClose])
+
+  const handleLogout = async () => {
+    await useAppStore.getState().logout()
+    onClose()
+    navigate('/')
+  }
 
   return (
     <motion.div
@@ -79,6 +89,25 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
           transition={{ delay: 0.5 }}
           className="mt-auto pb-10 [padding-bottom:calc(env(safe-area-inset-bottom)+2.5rem)]"
         >
+          {auth.user ? (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl border border-red/30 bg-red/10 px-4 py-3 text-sm font-medium text-red transition-colors hover:bg-red/20"
+            >
+              <LogOut className="h-4 w-4" strokeWidth={1.75} />
+              Sair da conta
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              onClick={onClose}
+              className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3 text-sm font-medium text-gold transition-colors hover:bg-gold/20"
+            >
+              <LogIn className="h-4 w-4" strokeWidth={1.75} />
+              Entrar ou criar conta
+            </Link>
+          )}
           <p className="text-center text-[11px] tracking-[0.3em] text-white/40 uppercase">
             Elegância que acompanha você
           </p>

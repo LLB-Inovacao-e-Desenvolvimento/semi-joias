@@ -56,7 +56,7 @@ export function FloatingCartButton() {
         window.location.href = '/catalogo'
       }}
       className={cn(
-        'fixed z-50 bottom-24 right-4 lg:hidden',
+        'fixed z-50 bottom-36 right-4 lg:hidden',
         'flex h-14 w-14 items-center justify-center rounded-full',
         'bg-gold text-noir',
         'shadow-[0_8px_30px_rgba(212,175,55,0.4)]',

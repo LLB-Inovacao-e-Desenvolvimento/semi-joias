@@ -1,10 +1,92 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
+import fs from 'node:fs'
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+/**
+ * Middleware que serve as rotas de API (todos os arquivos "route.ts" dentro
+ * de "api/") durante "vite dev" e "vite preview", sem precisar da Vercel.
+ * Em producao o runtime oficial cuida. Os handlers seguem a especificacao
+ * Web de Request e Response, entao aqui so convertemos de Node para Web.
+ */
+function localApiPlugin(envDir: string): Plugin {
+  // Carrega .env para process.env. O codigo de backend acessa
+  // process.env.DATABASE_URL, mas o Vite so injeta VITE_* automaticamente.
+  const env = loadEnv('development', envDir, '')
+  for (const [key, value] of Object.entries(env)) {
+    if (!process.env[key]) process.env[key] = value
+  }
+
+  return {
+    name: 'local-api-routes',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if (!req.url?.startsWith('/api/')) return next()
+
+        const pathname = req.url.split('?')[0]
+        const relPath = pathname.replace(/^\/api\//, '').replace(/\/$/, '')
+        const routeFile = path.resolve(envDir, 'api', relPath, 'route.ts')
+
+        if (!fs.existsSync(routeFile)) {
+          return next()
+        }
+
+        try {
+          const mod = await server.ssrLoadModule(routeFile)
+          const method = (req.method || 'GET').toUpperCase()
+          const handler = mod[method]
+
+          if (typeof handler !== 'function') {
+            res.statusCode = 405
+            res.setHeader('content-type', 'application/json; charset=utf-8')
+            res.end(JSON.stringify({ error: { code: 'method_not_allowed', message: 'Metodo nao permitido.' } }))
+            return
+          }
+
+          const rawBody = await new Promise<string>((resolve, reject) => {
+            let buf = ''
+            req.on('data', (chunk) => { buf += chunk })
+            req.on('end', () => resolve(buf))
+            req.on('error', reject)
+          })
+
+          const headers = new Headers()
+          for (const [key, value] of Object.entries(req.headers)) {
+            if (value !== undefined) {
+              headers.set(key, Array.isArray(value) ? value.join(', ') : value)
+            }
+          }
+
+          const origin = `http://${req.headers.host ?? 'localhost'}`
+          const request = new Request(origin + req.url, {
+            method,
+            headers,
+            body: method !== 'GET' && method !== 'HEAD' ? rawBody : undefined,
+          })
+
+          const response = await handler(request)
+
+          res.statusCode = response.status
+          response.headers.forEach((value: string, key: string) => {
+            res.setHeader(key, value)
+          })
+          const body = await response.arrayBuffer()
+          res.end(Buffer.from(body))
+        } catch (err) {
+          console.error(`[api] Erro em ${pathname}:`, err)
+          res.statusCode = 500
+          res.setHeader('content-type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ error: { code: 'internal_error', message: 'Erro interno no servidor.' } }))
+        }
+      })
+    },
+  }
+}
+
+export default defineConfig(() => ({
+  plugins: [react(), tailwindcss(), localApiPlugin(process.cwd())],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
@@ -46,4 +128,4 @@ export default defineConfig({
     cssCodeSplit: true,
     sourcemap: false,
   },
-})
+}))

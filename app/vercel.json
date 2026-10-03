@@ -3,7 +3,11 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "functions": {
+    "api/health": { "runtime": "nodejs", "maxDuration": 10 },
+    "api/*.ts": { "runtime": "nodejs", "maxDuration": 10 }
+  },
   "headers": [
     {
       "source": "/",

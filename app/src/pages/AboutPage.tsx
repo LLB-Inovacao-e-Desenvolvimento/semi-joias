@@ -11,7 +11,7 @@ export function AboutPage() {
   const reduce = useReducedMotion()
 
   return (
-    <div className="container-lux pt-36 pb-20 md:pt-40">
+    <div className="container-lux pt-24 pb-20 lg:pt-36 lg:pb-20">
       <SectionTitle
         eyebrow="Nossa história"
         title="Quem somos"

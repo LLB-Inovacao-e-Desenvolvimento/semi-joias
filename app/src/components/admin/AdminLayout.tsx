@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { useState, useEffect } from 'react'
 import {
   LayoutDashboard, Package, Users, Image, Home, Tag, ShoppingCart,
-  Settings, LogOut, ChevronLeft, ChevronRight, Bell, Search,
+  Settings, LogOut, ChevronLeft, ChevronRight,
   Moon, Sun, Menu, X, User, Shield, Sparkles
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'
@@ -43,9 +43,9 @@ export function AdminLayout() {
   }, [storeConfig.lowStockThreshold, products])
 
   const handleLogout = () => {
-    logout()
-    localStorage.removeItem('joias-auth-token')
-    localStorage.removeItem('joias-auth-user')
+    // Revoga a sessao no servidor antes de sair da tela. O store tambem limpa
+    // as chaves legadas de `localStorage`.
+    void logout()
   }
 
   const currentPage = ADMIN_MENU.find(m => location.pathname === m.href || (m.href !== '/admin' && location.pathname.startsWith(m.href)))
@@ -70,7 +70,7 @@ export function AdminLayout() {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed lg:static inset-y-0 left-0 z-50 flex shrink-0 flex-col bg-white/95 dark:bg-noir-2/95 backdrop-blur-xl border-r border-gold/10 transition-all duration-300',
+          'fixed lg:static lg:h-screen inset-y-0 left-0 z-50 flex shrink-0 flex-col bg-white/95 dark:bg-noir-2/95 backdrop-blur-xl border-r border-gold/10 transition-all duration-300',
           sidebarCollapsed ? 'w-20' : 'w-72',
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
@@ -100,7 +100,7 @@ export function AdminLayout() {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1" role="navigation" aria-label="Menu administrativo">
+        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 space-y-1" role="navigation" aria-label="Menu administrativo">
           {ADMIN_MENU.map((item, index) => {
             const isActive = location.pathname === item.href || (item.href !== '/admin' && location.pathname.startsWith(item.href))
             return (
@@ -212,9 +212,9 @@ export function AdminLayout() {
       </aside>
 
       {/* Main Content */}
-      <div className="relative flex-1 min-w-0">
+      <div className="relative flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
         {/* Header */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-gold/10 bg-white/95 dark:bg-noir/95 backdrop-blur-xl px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-gold/10 bg-white/95 dark:bg-noir/95 backdrop-blur-xl px-6">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -256,36 +256,6 @@ export function AdminLayout() {
               </span>
             </button>
 
-            {/* Search */}
-            <div className="relative hidden sm:block">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-mid" strokeWidth={1.75} />
-              <input
-                type="search"
-                placeholder="Buscar produtos, usuários, pedidos..."
-                className="h-9 w-64 pl-10 pr-4 rounded-xl border border-gold/20 bg-white text-noir placeholder-stone-mid focus:border-gold focus:ring-2 focus:ring-gold/20 focus:outline-none dark:bg-noir-3 dark:border-gold/30 dark:text-ivory transition-all duration-200"
-              />
-            </div>
-
-            {/* Notifications */}
-            <button
-              className={cn(
-                'relative flex h-9 w-9 items-center justify-center rounded-xl border border-gold/20 bg-white text-stone-mid hover:bg-gold/10 hover:text-gold hover:border-gold/30 transition-all duration-200 dark:bg-noir-3 dark:border-gold/30 dark:text-ivory',
-                notifications > 0 && 'text-red border-red/20'
-              )}
-              aria-label={`Notificações${notifications > 0 ? ` (${notifications})` : ''}`}
-            >
-              <Bell className="h-5 w-5" strokeWidth={1.75} />
-              {notifications > 0 && (
-                <motion.span
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ duration: 1, repeat: Infinity }}
-                  className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red text-[10px] font-semibold text-white"
-                >
-                  {notifications > 9 ? '9+' : notifications}
-                </motion.span>
-              )}
-            </button>
-
             {/* User Profile */}
             <div className="flex items-center gap-3 pl-3 border-l border-gold/10">
               <div className="relative h-8 w-8 rounded-full border border-gold/30 bg-gradient-to-br from-gold/20 to-gold/40 flex items-center justify-center overflow-hidden">
@@ -307,7 +277,7 @@ export function AdminLayout() {
         </header>
 
         {/* Page Content */}
-        <main className="p-4 sm:p-6">
+        <main className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

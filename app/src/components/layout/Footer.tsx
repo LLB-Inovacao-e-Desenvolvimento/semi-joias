@@ -27,8 +27,8 @@ const FOOTER_POLITICAS = [
 export function Footer() {
   return (
     <footer className="border-t hairline bg-ivory-2/50 dark:bg-noir-2 pb-24 lg:pb-0">
-      <div className="container-lux py-16 md:py-20">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
+      <div className="container-lux py-14 md:py-20">
+        <div className="grid gap-10 grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <div className="flex items-center gap-3">
               {STORE.logo && (

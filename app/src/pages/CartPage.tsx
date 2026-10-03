@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
-import { Minus, Plus, ShoppingBag, Trash2, MessageCircle } from 'lucide-react'
+import { Minus, Plus, ShoppingBag, Trash2, QrCode } from 'lucide-react'
 import { useCartStore } from '@/stores/cart'
 import { STORE } from '@/config/store'
 import { formatPrice, formatInstallment } from '@/utils/format'
 import { srcSetFor } from '@/data/images'
-import { buildWhatsAppOrder, openWhatsApp } from '@/utils/whatsapp'
 import { usePageMeta } from '@/hooks/usePageMeta'
 
 export function CartPage() {
   usePageMeta('Carrinho de compras', 'Revise seus produtos antes de finalizar o pedido.')
+  const navigate = useNavigate()
   const { items, updateQuantity, removeItem, subtotal } = useCartStore()
   const [customerName, setCustomerName] = useState('')
   const reduce = useReducedMotion()
@@ -18,11 +18,11 @@ export function CartPage() {
 
   const checkout = () => {
     if (items.length === 0) return
-    openWhatsApp(buildWhatsAppOrder(items, customerName))
+    navigate('/pagamento')
   }
 
   return (
-    <div className="container-lux pt-36 pb-20 md:pt-40">
+    <div className="container-lux pt-24 pb-20 lg:pt-36 lg:pb-20">
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
@@ -148,8 +148,8 @@ export function CartPage() {
             </div>
 
             <button type="button" onClick={checkout} className="btn-gold mt-6 w-full">
-              <MessageCircle className="h-4 w-4" strokeWidth={1.75} />
-              Finalizar pelo WhatsApp
+              <QrCode className="h-4 w-4" strokeWidth={1.75} />
+              Pagar com Pix
             </button>
             <Link to="/catalogo" className="btn-outline mt-2 w-full">
               Continuar comprando

@@ -77,7 +77,7 @@ export function PolicyPage({ page }: { page: keyof typeof POLICIES }) {
   const reduce = useReducedMotion()
 
   return (
-    <div className="container-lux max-w-3xl pt-36 pb-20 md:pt-40">
+    <div className="container-lux max-w-3xl pt-24 pb-20 lg:pt-36 lg:pb-20">
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}

@@ -1,17 +1,14 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link } from 'react-router-dom'
-import { MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react'
+import { Minus, Plus, QrCode, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useCartStore } from '@/stores/cart'
-import { useToastStore } from '@/stores/toast'
 import { STORE } from '@/config/store'
 import { formatPrice, formatInstallment } from '@/utils/format'
 import { srcSetFor } from '@/data/images'
-import { buildWhatsAppOrder, openWhatsApp } from '@/utils/whatsapp'
 
 export function CartDrawer() {
   const { items, isOpen, setOpen, updateQuantity, removeItem, subtotal, count } = useCartStore()
-  const showToast = useToastStore((s) => s.show)
   const [customerName, setCustomerName] = useState('')
 
   useEffect(() => {
@@ -32,9 +29,8 @@ export function CartDrawer() {
 
   const checkout = () => {
     if (items.length === 0) return
-    openWhatsApp(buildWhatsAppOrder(items, customerName))
     setOpen(false)
-    showToast('Abrimos o WhatsApp para você confirmar o pedido.')
+    window.location.assign('/pagamento')
   }
 
   return (
@@ -178,8 +174,8 @@ export function CartDrawer() {
                   </div>
 
                   <button type="button" onClick={checkout} className="btn-gold mt-4 w-full">
-                    <MessageCircle className="h-4 w-4" strokeWidth={1.75} />
-                    Finalizar pelo WhatsApp
+                    <QrCode className="h-4 w-4" strokeWidth={1.75} />
+                    Pagar com Pix
                   </button>
                   <Link
                     to="/carrinho"

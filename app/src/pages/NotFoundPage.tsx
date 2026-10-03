@@ -7,7 +7,7 @@ export function NotFoundPage() {
   const reduce = useReducedMotion()
 
   return (
-    <div className="container-lux flex min-h-[70vh] flex-col items-center justify-center pt-40 text-center">
+    <div className="container-lux flex min-h-[70vh] flex-col items-center justify-center pt-24 text-center lg:pt-40">
       <motion.p
         initial={reduce ? false : { opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}

@@ -28,6 +28,7 @@ import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { OrdersPage } from '@/pages/OrdersPage'
+import { PaymentPage } from '@/pages/PaymentPage'
 
 export default function App() {
   return (
@@ -45,6 +46,8 @@ export default function App() {
           <Route path="/politica-de-privacidade" element={<PolicyPage page="politica-de-privacidade" />} />
           <Route path="/termos" element={<PolicyPage page="termos" />} />
           <Route path="/trocas-e-garantia" element={<PolicyPage page="trocas-e-garantia" />} />
+          <Route path="/carrinho" element={<CartPage />} />
+          <Route path="/pagamento" element={<PaymentPage />} />
         </Route>
 
         <Route element={<PublicOnlyRoute />}>
@@ -64,7 +67,6 @@ export default function App() {
             <Route path="/produto/:slug" element={<ProductPage />} />
           </Route>
           <Route path="/favoritos" element={<FavoritesPage />} />
-          <Route path="/carrinho" element={<CartPage />} />
           <Route path="/minha-conta" element={<ProfilePage />} />
           <Route path="/meus-pedidos" element={<OrdersPage />} />
         </Route>

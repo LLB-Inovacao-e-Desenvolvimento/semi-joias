@@ -60,4 +60,5 @@ export const NAV_LINKS = [
   { label: 'Ofertas', to: '/ofertas' },
   { label: 'Sobre nós', to: '/sobre' },
   { label: 'Contato', to: '/contato' },
+  { label: 'Login', to: '/login' },
 ]

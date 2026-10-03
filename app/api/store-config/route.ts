@@ -1,0 +1,114 @@
+import { eq } from 'drizzle-orm'
+import { z } from 'zod'
+import { getDb } from '../../server/db'
+import { storeConfig } from '../../src/db/schema'
+import { readSessionCookie } from '../../server/auth/cookie'
+import { resolveSession } from '../../server/auth/session'
+import { readJson, parseBody, badRequest } from '../../server/auth/body'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+const STORE_CONFIG_SINGLETON_ID = 'singleton'
+
+const storeConfigSchema = z.object({
+  data: z.record(z.string(), z.unknown()),
+})
+
+function errorResponse(status: number, code: string, message: string): Response {
+  return new Response(JSON.stringify({ error: { code, message } }), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  })
+}
+
+function withDefaults(payload: Record<string, unknown>): Record<string, unknown> {
+  const defaults = {
+    qrCodeUrl: '',
+  }
+  return { ...defaults, ...payload }
+}
+
+async function getConfigFromDb(): Promise<Record<string, unknown> | null> {
+  const db = getDb()
+  const rows = await db
+    .select()
+    .from(storeConfig)
+    .where(eq(storeConfig.id, STORE_CONFIG_SINGLETON_ID))
+    .limit(1)
+  const record = rows[0]
+  if (!record) return null
+  try {
+    return JSON.parse(record.data) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+export async function GET(): Promise<Response> {
+  const config = await getConfigFromDb()
+  if (config === null) {
+    return new Response(JSON.stringify({ config: withDefaults({}) }), {
+      status: 200,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    })
+  }
+
+  return new Response(JSON.stringify({ config: withDefaults(config) }), {
+    status: 200,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  })
+}
+
+export async function PUT(request: Request): Promise<Response> {
+  const token = readSessionCookie(request)
+  const resolved = await resolveSession(token)
+  const isAdmin = resolved?.user?.role === 'admin'
+
+  if (!isAdmin) {
+    return errorResponse(403, 'forbidden', 'Acesso restrito a administradores.')
+  }
+
+  const body = await readJson(request)
+  if (body === null) {
+    return badRequest('Corpo da requisição inválido.')
+  }
+
+  const parsed = parseBody(body, storeConfigSchema)
+  if (!parsed.ok) return parsed.response
+
+  const { data } = parsed.data
+
+  const now = new Date().toISOString()
+  const db = getDb()
+  const dataJson = JSON.stringify(withDefaults(data))
+
+  try {
+    await db
+      .insert(storeConfig)
+      .values({
+        id: STORE_CONFIG_SINGLETON_ID,
+        data: dataJson,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: storeConfig.id,
+        set: {
+          data: dataJson,
+          updatedAt: now,
+        },
+      })
+  } catch (err) {
+    console.error('Erro ao salvar store_config:', err)
+    return errorResponse(500, 'internal_server_error', 'Erro ao salvar configuração.')
+  }
+
+  const saved = await getConfigFromDb()
+  return new Response(JSON.stringify({ config: withDefaults(saved ?? data) }), {
+    status: 200,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  })
+}

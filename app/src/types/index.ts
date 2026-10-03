@@ -122,4 +122,5 @@ export interface StoreConfig {
   installments: number
   promoBanner?: string
   lowStockThreshold?: number
+  qrCodeUrl?: string
 }

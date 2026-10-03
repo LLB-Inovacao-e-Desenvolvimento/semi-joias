@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { Lock, Eye, EyeOff, AlertCircle, CheckCircle, Mail, User, UserPlus, ArrowLeft, Shield, Check } from 'lucide-react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAppStore } from '@/stores/app'
+import { AuthError } from '@/lib/auth-client'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/utils/cn'
 
@@ -53,13 +54,16 @@ export function RegisterPage() {
 
     setLoading(true)
     try {
-      const result = await registerAndLogin({ name: name.trim(), email: email.trim().toLowerCase(), password })
+      // Registro no servidor. Nao ha mais hash gerado no navegador nem
+      // `localStorage`: o endpoint cria a conta, grava o hash em `users` e
+      // devolve o cookie HttpOnly. `role` fica `user` no banco e o cliente nao
+      // tem como pedir outra coisa.
+      await registerAndLogin({ name: name.trim(), email: email.trim().toLowerCase(), password })
       setSuccess(true)
-      localStorage.setItem('joias-auth-token', result.token)
-      localStorage.setItem('joias-auth-user', JSON.stringify(result.user))
-      setTimeout(() => navigate('/catalogo', { replace: true }), 1500)
+      setTimeout(() => navigate('/catalogo', { replace: true }), 1200)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao criar conta')
+      if (err instanceof AuthError) setError(err.message)
+      else setError('Erro ao criar conta')
     } finally {
       setLoading(false)
     }

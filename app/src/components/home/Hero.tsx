@@ -36,7 +36,7 @@ export function Hero() {
 
       <motion.div
         style={reduce ? undefined : { opacity }}
-        className="container-lux relative z-10 grid items-center gap-12 pt-40 pb-16 lg:grid-cols-[1.1fr_0.9fr] lg:pt-36"
+        className="container-lux relative z-10 grid items-center gap-12 pt-24 pb-16 lg:grid-cols-[1.1fr_0.9fr] lg:pt-36"
       >
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 40 }}

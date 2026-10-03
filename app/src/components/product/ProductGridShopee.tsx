@@ -51,13 +51,11 @@ export function ProductGridShopee({
       <div className="relative">
         <div
           className={cn(
-            'overflow-x-auto snap-x snap-mandatory pb-4',
-            'scrollbar-hide',
             '-mx-4 sm:mx-0 px-4 sm:px-0',
-            'grid grid-cols-[repeat(2,280px)] gap-4',
-            'sm:grid-cols-[repeat(2,minmax(0,1fr))] sm:gap-5',
-            'lg:grid-cols-[repeat(4,minmax(0,1fr))] lg:gap-6',
-            'xl:grid-cols-[repeat(5,minmax(0,1fr))] xl:gap-6',
+            'grid grid-cols-2 gap-3',
+            'sm:grid-cols-3 sm:gap-4',
+            'lg:grid-cols-4 lg:gap-6',
+            'xl:grid-cols-5 xl:gap-6',
           )}
           role="list"
           aria-label={sectionTitle ? `Produtos: ${sectionTitle}` : 'Lista de produtos'}
@@ -69,27 +67,12 @@ export function ProductGridShopee({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.5, delay: (index % 10) * 0.05, ease: [0.16, 1, 0.3, 1] }}
               viewport={{ once: true, amount: 0.1 }}
-              style={{ scrollSnapAlign: 'center' }}
-              className="snap-center min-w-[280px] sm:min-w-0"
               role="listitem"
             >
               <ProductCardShopee product={product} index={index} />
             </motion.article>
           ))}
         </div>
-
-        {showScrollHint && (
-          <>
-            <div
-              className="pointer-events-none absolute inset-y-0 left-0 w-16 z-10 bg-gradient-to-r from-ivory via-ivory/80 to-transparent dark:from-noir dark:via-noir/80 dark:to-transparent"
-              aria-hidden="true"
-            />
-            <div
-              className="pointer-events-none absolute inset-y-0 right-0 w-16 z-10 bg-gradient-to-l from-ivory via-ivory/80 to-transparent dark:from-noir dark:via-noir/80 dark:to-transparent"
-              aria-hidden="true"
-            />
-          </>
-        )}
       </div>
     </section>
   )

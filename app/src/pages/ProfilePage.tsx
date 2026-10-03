@@ -8,10 +8,10 @@ import {
   Shield
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'
+import { AuthError } from '@/lib/auth-client'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { cn } from '@/utils/cn'
-import { hashPassword, verifyPassword } from '@/lib/crypto'
 
 interface AddressForm {
   id?: string
@@ -46,7 +46,7 @@ const STATES = [
 
 export function ProfilePage() {
   const navigate = useNavigate()
-  const { auth, updateUser, logout, users, storeConfig } = useAppStore()
+  const { auth, updateUser, logout, users, storeConfig, changePassword } = useAppStore()
   const user = auth.user
 
   const [activeTab, setActiveTab] = useState(0)
@@ -112,19 +112,17 @@ export function ProfilePage() {
 
     setSaving(true)
     try {
-      const valid = await verifyPassword(passwordForm.currentPassword, user!.passwordHash)
-      if (!valid) {
-        showToast('error', 'Senha atual incorreta')
-        return
-      }
-      const newHash = await hashPassword(passwordForm.newPassword)
-      await updateUser(user!.id, { passwordHash: newHash })
+      // Troca real no servidor. O `user` do store nao tem `passwordHash` e nao
+      // precisa ter: quem verifica a senha atual e quem persiste a nova e o
+      // backend, lendo `users.password_hash`.
+      await changePassword(passwordForm.currentPassword, passwordForm.newPassword)
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
       setShowCurrentPwd(false)
       setShowNewPwd(false)
-      showToast('success', 'Senha alterada com sucesso')
+      showToast('success', 'Senha alterada. Outros dispositivos precisarão entrar novamente.')
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Erro ao alterar senha')
+      if (err instanceof AuthError) showToast('error', err.message)
+      else showToast('error', 'Erro ao alterar senha')
     } finally {
       setSaving(false)
     }
@@ -174,10 +172,9 @@ export function ProfilePage() {
     showToast('success', 'Endereço excluído')
   }
 
-  const handleLogout = () => {
-    logout()
-    localStorage.removeItem('joias-auth-token')
-    localStorage.removeItem('joias-auth-user')
+  // Revoga no servidor e so entao limpa o estado local.
+  const handleLogout = async () => {
+    await logout()
     navigate('/')
   }
 
@@ -308,7 +305,7 @@ export function ProfilePage() {
                     <Shield className="h-5 w-5 text-gold" strokeWidth={1.75} />
                     Alterar Senha
                   </h3>
-                  <p className="text-sm text-stone-mid dark:text-stone-soft mb-6">Sua senha é armazenada com hash seguro (PBKDF2, 100.000 iterações).</p>
+                  <p className="text-sm text-stone-mid dark:text-stone-soft mb-6">Sua senha é verificada e alterada no servidor (PBKDF2-SHA256, hash no banco). Não fica em nenhum momento acessível pelo navegador.</p>
                   <div className="space-y-4">
                     <div>
                       <label className="mb-1 block text-sm font-medium text-noir dark:text-ivory">Senha Atual <span className="text-red">*</span></label>
