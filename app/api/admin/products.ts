@@ -1,8 +1,8 @@
-import { getDb } from '../../../server/db/index.js'
-import { products } from '../../../src/db/schema.js'
-import { readSessionCookie } from '../../../server/auth/cookie.js'
-import { resolveSession } from '../../../server/auth/session.js'
-import { readJson, parseBody, badRequest } from '../../../server/auth/body.js'
+import { getDb } from '../../server/db/index.js'
+import { products } from '../../src/db/schema.js'
+import { readSessionCookie } from '../../server/auth/cookie.js'
+import { resolveSession } from '../../server/auth/session.js'
+import { readJson, parseBody, badRequest } from '../../server/auth/body.js'
 import { z } from 'zod'
 
 export const runtime = 'nodejs'

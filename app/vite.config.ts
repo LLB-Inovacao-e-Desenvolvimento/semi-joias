@@ -5,8 +5,8 @@ import path from 'node:path'
 import fs from 'node:fs'
 
 /**
- * Middleware que serve as rotas de API (todos os arquivos "route.ts" dentro
- * de "api/") durante "vite dev" e "vite preview", sem precisar da Vercel.
+ * Middleware que serve as rotas de API (arquivos .ts dentro de "api/")
+ * durante "vite dev" e "vite preview", sem precisar da Vercel.
  * Em producao o runtime oficial cuida. Os handlers seguem a especificacao
  * Web de Request e Response, entao aqui so convertemos de Node para Web.
  */
@@ -27,14 +27,23 @@ function localApiPlugin(envDir: string): Plugin {
 
         const pathname = req.url.split('?')[0]
         const relPath = pathname.replace(/^\/api\//, '').replace(/\/$/, '')
-        const routeFile = path.resolve(envDir, 'api', relPath, 'route.ts')
 
-        if (!fs.existsSync(routeFile)) {
+        // Resolve dynamic route segments like [id] -> actual value
+        const segments = relPath.split('/')
+        let matchedPath = ''
+        for (let i = 0; i < segments.length; i++) {
+          const testPath = path.resolve(envDir, 'api', segments.slice(0, i + 1).join('/') + '.ts')
+          if (fs.existsSync(testPath)) {
+            matchedPath = testPath
+          }
+        }
+
+        if (!matchedPath) {
           return next()
         }
 
         try {
-          const mod = await server.ssrLoadModule(routeFile)
+          const mod = await server.ssrLoadModule(matchedPath)
           const method = (req.method || 'GET').toUpperCase()
           const handler = mod[method]
 

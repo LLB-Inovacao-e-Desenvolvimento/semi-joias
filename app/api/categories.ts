@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
-import { getDb } from '../../server/db/index.js'
-import { categories } from '../../src/db/schema.js'
+import { getDb } from '../server/db/index.js'
+import { categories } from '../src/db/schema.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
