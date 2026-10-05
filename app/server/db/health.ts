@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { getDb } from './index'
+import { getDb } from './index.js'
 
 /**
  * Verificacao de conectividade e estado do schema.

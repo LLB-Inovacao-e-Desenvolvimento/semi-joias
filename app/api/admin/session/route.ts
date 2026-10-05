@@ -1,4 +1,4 @@
-import { requireAdmin, isGuardFailure, jsonOk, jsonError } from '../../../server/auth/guard'
+import { requireAdmin, isGuardFailure, jsonOk, jsonError } from '../../../server/auth/guard.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

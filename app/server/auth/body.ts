@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { jsonError } from './guard'
+import { jsonError } from './guard.js'
 
 /**
  * Leitura e validacao do corpo de requests.

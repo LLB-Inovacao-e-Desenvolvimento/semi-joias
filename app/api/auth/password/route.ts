@@ -1,17 +1,17 @@
 import { eq } from 'drizzle-orm'
-import { getDb } from '../../../server/db'
-import { users } from '../../../src/db/schema'
-import { hashPassword, verifyPassword, validatePasswordPolicy } from '../../../server/auth/password'
-import { revokeOtherSessionsForUser, revokeSessionById } from '../../../server/auth/session'
+import { getDb } from '../../../server/db/index.js'
+import { users } from '../../../src/db/schema.js'
+import { hashPassword, verifyPassword, validatePasswordPolicy } from '../../../server/auth/password.js'
+import { revokeOtherSessionsForUser, revokeSessionById } from '../../../server/auth/session.js'
 import {
   requireSession,
   isGuardFailure,
   jsonError,
   jsonOk,
-} from '../../../server/auth/guard'
-import { readJson, parseBody, changePasswordSchema, badRequest } from '../../../server/auth/body'
-import { createSession } from '../../../server/auth/session'
-import { buildSessionCookie } from '../../../server/auth/cookie'
+} from '../../../server/auth/guard.js'
+import { readJson, parseBody, changePasswordSchema, badRequest } from '../../../server/auth/body.js'
+import { createSession } from '../../../server/auth/session.js'
+import { buildSessionCookie } from '../../../server/auth/cookie.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

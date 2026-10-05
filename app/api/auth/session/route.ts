@@ -1,4 +1,4 @@
-import { currentSession, jsonOk } from '../../../server/auth/guard'
+import { currentSession, jsonOk } from '../../../server/auth/guard.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

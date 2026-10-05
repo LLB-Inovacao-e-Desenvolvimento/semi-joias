@@ -18,11 +18,11 @@
  *   node --experimental-strip-types server/db/seed-admin.ts admin@loja.com 'senha'
  */
 import { eq } from 'drizzle-orm'
-import { getDb } from '../db/index'
-import { readDatabaseUrl } from '../env'
-import { users } from '../../src/db/schema'
-import { hashPassword, validatePasswordPolicy } from '../auth/password'
-import { newId, revokeAllSessionsForUser } from '../auth/session'
+import { getDb } from '../db/index.js'
+import { readDatabaseUrl } from '../env.js'
+import { users } from '../../src/db/schema.js'
+import { hashPassword, validatePasswordPolicy } from '../auth/password.js'
+import { newId, revokeAllSessionsForUser } from '../auth/session.js'
 
 function readArg(index: number): string | null {
   const value = process.argv[index]

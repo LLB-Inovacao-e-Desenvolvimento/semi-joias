@@ -1,4 +1,4 @@
-import { checkHealth } from '../../server/db/health'
+import { checkHealth } from '../../server/db/health.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

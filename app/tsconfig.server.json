@@ -4,8 +4,8 @@
     "target": "es2023",
     "lib": ["ES2023"],
     "types": ["node"],
-    "module": "esnext",
-    "moduleResolution": "bundler",
+    "module": "Node16",
+    "moduleResolution": "node16",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
@@ -13,7 +13,7 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
 
-    /* Servidor roda em Node real: strict e obrigatório aqui. */
+    /* Servidor roda em Node real: strict e obrigatorio aqui. */
     "strict": true,
     "noImplicitOverride": true,
     "noUncheckedIndexedAccess": true,

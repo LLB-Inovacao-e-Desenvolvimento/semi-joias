@@ -1,6 +1,6 @@
-import { currentSession, jsonError, jsonOk } from '../../../server/auth/guard'
-import { revokeSessionById } from '../../../server/auth/session'
-import { buildClearedSessionCookie } from '../../../server/auth/cookie'
+import { currentSession, jsonError, jsonOk } from '../../../server/auth/guard.js'
+import { revokeSessionById } from '../../../server/auth/session.js'
+import { buildClearedSessionCookie } from '../../../server/auth/cookie.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto'
 import { and, eq, isNull, lt, sql } from 'drizzle-orm'
-import { getDb } from '../db'
-import { sessions, users, type SessionRow, type UserRow } from '../../src/db/schema'
-import { generateSessionToken, hashSessionToken } from './token'
-import { sessionCookieMaxAgeSeconds } from './cookie'
+import { getDb } from '../db/index.js'
+import { sessions, users, type SessionRow, type UserRow } from '../../src/db/schema.js'
+import { generateSessionToken, hashSessionToken } from './token.js'
+import { sessionCookieMaxAgeSeconds } from './cookie.js'
 
 /**
  * Ciclo de vida da sessao, do ponto de vista do servidor.

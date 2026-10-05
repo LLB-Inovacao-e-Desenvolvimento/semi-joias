@@ -1,5 +1,5 @@
-import { readSessionCookie } from './cookie'
-import { resolveSession, touchSession, type ActiveSession } from './session'
+import { readSessionCookie } from './cookie.js'
+import { resolveSession, touchSession, type ActiveSession } from './session.js'
 
 /**
  * Guardas de autorizacao reutilizaveis.

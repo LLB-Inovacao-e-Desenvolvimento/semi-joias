@@ -8,9 +8,9 @@
  * `tsx` nem `ts-node` para nao adicionar dependencia.
  */
 import { eq, isNull, sql } from 'drizzle-orm'
-import { getDb } from './index'
-import { readDatabaseUrl } from '../env'
-import { sessions, users } from '../../src/db/schema'
+import { getDb } from './index.js'
+import { readDatabaseUrl } from '../env.js'
+import { sessions, users } from '../../src/db/schema.js'
 
 interface Check {
   name: string

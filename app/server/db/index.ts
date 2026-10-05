@@ -1,11 +1,11 @@
 import { neon } from '@neondatabase/serverless'
 import { drizzle } from 'drizzle-orm/neon-http'
-import { getServerEnv } from '../env'
+import { getServerEnv } from '../env.js'
 // Import relativo, e nao o alias `@/`: o alias aponta para `src/*` e e
 // resolvido pelo Vite/tsconfig do cliente. O runtime de Vercel Functions e o
 // loader do drizzle-kit nao compartilham essa resolucao, e um import por
 // alias aqui quebraria em producao sem quebrar no typecheck.
-import * as schema from '../../src/db/schema'
+import * as schema from '../../src/db/schema.js'
 
 /**
  * Cliente Drizzle para Neon, lado servidor.
