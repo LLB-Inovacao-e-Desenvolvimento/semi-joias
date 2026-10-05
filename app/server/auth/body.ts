@@ -39,12 +39,12 @@ export function badRequest(message: string, issues?: Array<{ path: string; messa
  */
 export function parseBody<T>(
   body: unknown,
-  schema: z.ZodType<T>,
-): { ok: true; data: T } | { ok: false; response: Response } {
+  schema: z.ZodType<T>
+) {
   const parsed = schema.safeParse(body)
   if (!parsed.success) {
     return {
-      ok: false,
+      ok: false as const,
       response: badRequest(
         'Dados invalidos.',
         parsed.error.issues.map((issue) => ({
@@ -54,7 +54,7 @@ export function parseBody<T>(
       ),
     }
   }
-  return { ok: true, data: parsed.data }
+  return { ok: true as const, data: parsed.data }
 }
 
 export const emailSchema = z
