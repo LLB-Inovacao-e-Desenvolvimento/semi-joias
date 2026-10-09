@@ -56,7 +56,7 @@
  * hospedado em outro subdominio do mesmo registrable domain (por exemplo, um
  * deploy de preview em `*.vercel.app`) e cross-origin mas same-site, e o
  * navegador trataria o cookie como candidato. No modelo atual isso nao abre
- * via практиvel, porque:
+ * um vetor exploravel, porque:
  *
  *   - todo subdominio da Vercel exige conta na plataforma;
  *   - a resposta continua bloqueada pela SOP, entao o atacante nem confirma o

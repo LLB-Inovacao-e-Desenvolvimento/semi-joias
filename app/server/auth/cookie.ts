@@ -8,8 +8,8 @@ import { getServerEnv } from '../env.js'
  * - `HttpOnly`: sem JavaScript le o valor. Isso fecha o vetor de XSS -> roubo
  *   de sessao, que antes bastava `localStorage.getItem('joias-auth-token')`.
  * - `SameSite=Lax`: o cookie nao acompanha POST/PUT/DELETE originados de
- *   outro site. Combinado com a verificacao de Origin em `assertSameOrigin`,
- *   forma a defesa CSRF descrita em `csrf.ts`.
+ *   outro site. Como toda mutacao e POST ou DELETE, isso e a defesa CSRF
+ *   descrita em `csrf.ts` -- sem token e sem checagem de Origin.
  * - `Secure`: obrigatorio em producao. Sem isso o cookie trafega em claro e
  *   qualquer rede intermediaria o captura.
  * - `Path=/`: a sessao vale para a aplicacao inteira, nao apenas para `/api`.

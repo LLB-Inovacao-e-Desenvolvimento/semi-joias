@@ -51,9 +51,9 @@ export function AdminLayout() {
   const currentPage = ADMIN_MENU.find(m => location.pathname === m.href || (m.href !== '/admin' && location.pathname.startsWith(m.href)))
 
   return (
-    <div className="flex min-h-screen bg-ivory dark:bg-noir">
+    <div className="relative flex min-h-screen bg-ivory dark:bg-noir">
       {/* Background gradient overlay */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(212,175,55,0.03),transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(212,175,55,0.05),transparent_60%)]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(212,175,55,0.03),transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top_left,rgba(212,175,55,0.05),transparent_60%)]" aria-hidden="true" />
       
       <AnimatePresence mode="wait">
         {mobileMenuOpen && (
@@ -277,7 +277,19 @@ export function AdminLayout() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+        {/*
+          `overflow-y-auto` + `overscroll-contain` so existem a partir de `lg`,
+          onde o wrapper tem `lg:h-screen lg:overflow-hidden` e `main` tem altura
+          definida -- logo, e um scroll container de verdade.
+
+          Abaixo de `lg` o wrapper nao tem altura fixa: `main` cresce junto com o
+          conteudo, nunca estoura, e fica sendo um `overflow: auto` que nao rola.
+          Um container assim, ainda mais com `overscroll-behavior: contain`,
+          encerra a cadeia de rolagem ali dentro e o gesto de dedo nao alcanca o
+          documento: o usuario passava o dedo, a pagina nao andava. Aqui embaixo
+          quem rola e o documento, igual a loja.
+        */}
+        <main className="flex-1 p-4 sm:p-6 lg:overflow-y-auto lg:overscroll-contain">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
