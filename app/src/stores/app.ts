@@ -353,13 +353,16 @@ export const useAppStore = create<AppState & {
       },
 
       updateProduct: (id, updates) => {
-        set(state => ({
-          products: state.products.map(p =>
+        const now = nowISO()
+        let updatedProduct: Product | undefined
+        set(state => {
+          const newProducts = state.products.map(p =>
             p.id === id ? { ...p, ...updates, updatedAt: nowISO() } : p
           )
-        }))
-        const product = get().products.find(p => p.id === id)
-        if (product) broadcast('products:changed', { action: 'update', product })
+          updatedProduct = newProducts.find(p => p.id === id)
+          return { products: newProducts }
+        })
+        if (updatedProduct) broadcast('products:changed', { action: 'update', product: updatedProduct })
         void fetch(`/api/admin/products/${id}`, {
           method: 'PUT',
           headers: { 'content-type': 'application/json' },
@@ -369,8 +372,13 @@ export const useAppStore = create<AppState & {
       },
 
       deleteProduct: (id) => {
-        set(state => ({ products: state.products.filter(p => p.id !== id) }))
-        broadcast('products:changed', { action: 'delete', productId: id })
+        let deletedProductId: string
+        set(state => {
+          const product = state.products.find(p => p.id === id)
+          deletedProductId = product?.id || id
+          return { products: state.products.filter(p => p.id !== id) }
+        })
+        broadcast('products:changed', { action: 'delete', productId: deletedProductId })
         void fetch(`/api/admin/products/${id}`, {
           method: 'DELETE',
           credentials: 'include',
@@ -384,20 +392,27 @@ export const useAppStore = create<AppState & {
         return newCat
       },
 
-      updateCategory: (id, updates) => {
-        set(state => ({
-          categories: state.categories.map(c =>
+updateCategory: (id, updates) => {
+        let updatedCategory: CategoryConfig | undefined
+        set(state => {
+          const newCategories = state.categories.map(c =>
             c.id === id ? { ...c, ...updates } : c
           ).sort((a, b) => a.order - b.order)
-        }))
-        broadcast('categories:changed', { action: 'update', category: get().categories.find(c => c.id === id) })
+          updatedCategory = newCategories.find(c => c.id === id)
+          return { categories: newCategories }
+        })
+        if (updatedCategory) broadcast('categories:changed', { action: 'update', category: updatedCategory })
       },
 
       deleteCategory: (id) => {
         const hasProducts = get().products.some(p => p.category === id)
         if (hasProducts) throw new Error('Categoria possui produtos vinculados')
-        set(state => ({ categories: state.categories.filter(c => c.id !== id) }))
-        broadcast('categories:changed', { action: 'delete', categoryId: id })
+        let deletedCategoryId: string
+        set(state => {
+          deletedCategoryId = id
+          return { categories: state.categories.filter(c => c.id !== id) }
+        })
+        broadcast('categories:changed', { action: 'delete', categoryId: deletedCategoryId })
       },
 
       reorderCategories: (ids) => {
