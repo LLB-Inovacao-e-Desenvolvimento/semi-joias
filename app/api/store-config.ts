@@ -5,6 +5,7 @@ import { storeConfig } from '../src/db/schema.js'
 import { readSessionCookie } from '../server/auth/cookie.js'
 import { resolveSession } from '../server/auth/session.js'
 import { readJson, parseBody, badRequest } from '../server/auth/body.js'
+import { broadcast } from '../server/lib/sync-server.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -101,6 +102,7 @@ export async function PUT(request: Request): Promise<Response> {
           updatedAt: now,
         },
       })
+    broadcast('settings:changed', { action: 'update', config: withDefaults(data) })
   } catch (err) {
     console.error('Erro ao salvar store_config:', err)
     return errorResponse(500, 'internal_server_error', 'Erro ao salvar configuração.')

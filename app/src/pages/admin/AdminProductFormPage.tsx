@@ -242,12 +242,12 @@ export function AdminProductFormPage() {
       updatedAt: now
     }
 
-    try {
+try {
       if (isEditing) {
-        updateProduct(editingId, payload)
+        await updateProduct(editingId, payload)
         showToast('success', 'Produto atualizado com sucesso')
       } else {
-        addProduct(payload)
+        await addProduct(payload)
         showToast('success', 'Produto criado com sucesso')
       }
       setTimeout(() => navigate('/admin/produtos'), 1000)

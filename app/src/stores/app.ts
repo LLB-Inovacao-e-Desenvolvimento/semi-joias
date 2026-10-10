@@ -333,7 +333,7 @@ export const useAppStore = create<AppState & {
       lastSync: 0,
       ui: { sidebarOpen: false, theme: 'dark' },
 
-      addProduct: (productData) => {
+      addProduct: async (productData) => {
         const now = nowISO()
         const newProduct: Product = {
           ...productData,
@@ -342,17 +342,28 @@ export const useAppStore = create<AppState & {
           updatedAt: now
         }
         set(state => ({ products: [...state.products, newProduct] }))
+
+        try {
+          const response = await fetch('/api/admin/products', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(productData),
+          })
+          if (!response.ok) {
+            throw new Error('Falha ao criar produto no servidor')
+          }
+        } catch (error) {
+          console.error('[addProduct] Server create failed:', error)
+          set(state => ({ products: state.products.filter(p => p.id !== newProduct.id) }))
+          throw error
+        }
+
         broadcast('products:changed', { action: 'add', product: newProduct })
-        void fetch('/api/admin/products', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(productData),
-        }).catch(() => undefined)
         return newProduct
       },
 
-      updateProduct: (id, updates) => {
+      updateProduct: async (id, updates) => {
         const now = nowISO()
         let updatedProduct: Product | undefined
         set(state => {
@@ -362,27 +373,54 @@ export const useAppStore = create<AppState & {
           updatedProduct = newProducts.find(p => p.id === id)
           return { products: newProducts }
         })
+
+        try {
+          const response = await fetch(`/api/admin/products/${id}`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(updates),
+          })
+          if (!response.ok) {
+            throw new Error('Falha ao atualizar produto no servidor')
+          }
+        } catch (error) {
+          console.error('[updateProduct] Server update failed:', error)
+          set(state => ({
+            products: state.products.map(p =>
+              p.id === id ? { ...p, ...updates, updatedAt: nowISO() } : p
+            )
+          }))
+          throw error
+        }
+
         if (updatedProduct) broadcast('products:changed', { action: 'update', product: updatedProduct })
-        void fetch(`/api/admin/products/${id}`, {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(updates),
-        }).catch(() => undefined)
       },
 
-      deleteProduct: (id) => {
-        let deletedProductId: string
+      deleteProduct: async (id) => {
+        let deletedProduct: Product | undefined
         set(state => {
-          const product = state.products.find(p => p.id === id)
-          deletedProductId = product?.id || id
+          deletedProduct = state.products.find(p => p.id === id)
           return { products: state.products.filter(p => p.id !== id) }
         })
-        broadcast('products:changed', { action: 'delete', productId: deletedProductId })
-        void fetch(`/api/admin/products/${id}`, {
-          method: 'DELETE',
-          credentials: 'include',
-        }).catch(() => undefined)
+
+        try {
+          const response = await fetch(`/api/admin/products/${id}`, {
+            method: 'DELETE',
+            credentials: 'include',
+          })
+          if (!response.ok) {
+            throw new Error('Falha ao excluir produto no servidor')
+          }
+        } catch (error) {
+          console.error('[deleteProduct] Server delete failed:', error)
+          if (deletedProduct) {
+            set(state => ({ products: [...state.products, deletedProduct!] }))
+          }
+          throw error
+        }
+
+        broadcast('products:changed', { action: 'delete', productId: id })
       },
 
       addCategory: (catData) => {

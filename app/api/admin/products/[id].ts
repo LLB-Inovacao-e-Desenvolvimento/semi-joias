@@ -5,6 +5,7 @@ import { readSessionCookie } from '../../../server/auth/cookie.js'
 import { resolveSession } from '../../../server/auth/session.js'
 import { readJson, parseBody, badRequest } from '../../../server/auth/body.js'
 import { z } from 'zod'
+import { broadcast } from '../../../server/lib/sync-server.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -102,6 +103,7 @@ export async function PUT(request: Request): Promise<Response> {
   const db = getDb()
   try {
     const result = await db.update(products).set(updates).where(eq(products.id, id))
+    broadcast('products:changed', { action: 'update', product: { id, ...updates } })
     return Response.json({ data: result })
   } catch (err: any) {
     console.error('[PUT /api/admin/products/[id]]', err)
@@ -121,6 +123,7 @@ export async function DELETE(request: Request): Promise<Response> {
   try {
     await db.delete(productImages).where(eq(productImages.productId, id))
     await db.delete(products).where(eq(products.id, id))
+    broadcast('products:changed', { action: 'delete', productId: id })
     return Response.json({ data: { id } })
   } catch (err: any) {
     console.error('[DELETE /api/admin/products/[id]]', err)

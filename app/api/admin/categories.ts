@@ -4,6 +4,7 @@ import { readSessionCookie } from '../../server/auth/cookie.js'
 import { resolveSession } from '../../server/auth/session.js'
 import { readJson, parseBody, badRequest } from '../../server/auth/body.js'
 import { z } from 'zod'
+import { broadcast } from '../../server/lib/sync-server.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -61,6 +62,7 @@ export async function POST(request: Request): Promise<Response> {
       featured: data.featured || false,
       active: data.active !== false,
     })
+    broadcast('categories:changed', { action: 'add', category: data })
     return Response.json({ data: { id: data.id } }, { status: 201 })
   } catch (err: any) {
     console.error('[POST /api/admin/categories]', err)

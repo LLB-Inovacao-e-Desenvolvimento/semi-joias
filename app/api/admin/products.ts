@@ -4,6 +4,7 @@ import { readSessionCookie } from '../../server/auth/cookie.js'
 import { resolveSession } from '../../server/auth/session.js'
 import { readJson, parseBody, badRequest } from '../../server/auth/body.js'
 import { z } from 'zod'
+import { broadcast } from '../../server/lib/sync-server.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -103,6 +104,8 @@ export async function POST(request: Request): Promise<Response> {
       createdAt: now,
       updatedAt: now,
     })
+
+    broadcast('products:changed', { action: 'add', product: { id, ...data, createdAt: now, updatedAt: now } })
 
     return Response.json({ data: { id } }, { status: 201 })
   } catch (err: any) {
