@@ -375,7 +375,7 @@ export const useAppStore = create<AppState & {
         })
 
         try {
-          const response = await fetch(`/api/admin/products/${id}`, {
+          const response = await fetch(`/api/admin/products?id=${id}`, {
             method: 'PUT',
             headers: { 'content-type': 'application/json' },
             credentials: 'include',
@@ -405,7 +405,7 @@ export const useAppStore = create<AppState & {
         })
 
         try {
-          const response = await fetch(`/api/admin/products/${id}`, {
+          const response = await fetch(`/api/admin/products?id=${id}`, {
             method: 'DELETE',
             credentials: 'include',
           })
