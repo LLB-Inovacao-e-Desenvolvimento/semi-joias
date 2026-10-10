@@ -33,7 +33,11 @@ export function CatalogPage({ initialCategory }: { initialCategory?: string }) {
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 5000])
   const favIds = useFavoritesStore((s) => s.ids)
   const reduce = useReducedMotion()
-  const { products: storeProducts } = useAppStore()
+  const { products: storeProducts, hydrateCatalog } = useAppStore()
+
+  useEffect(() => {
+    void hydrateCatalog()
+  }, [hydrateCatalog])
 
   const category = (params.get('categoria') as Category | null) ?? initialCategory ?? ''
   const subcategory = (params.get('subcategoria') as Subcategory | null) ?? ''

@@ -68,7 +68,11 @@ function SpecBlock({ title, items }: { title: string; items: string[] }) {
 export function ProductPage() {
   const { slug } = useParams<{ slug: string }>()
   const product = getProductBySlug(slug ?? '')
-  const { products: storeProducts } = useAppStore()
+  const { products: storeProducts, hydrateCatalog } = useAppStore()
+
+  useEffect(() => {
+    void hydrateCatalog()
+  }, [hydrateCatalog])
   const [activeImage, setActiveImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
   const [zoom, setZoom] = useState(false)

@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { ArrowLeft, Heart } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
 import { useAppStore } from '@/stores/app'
 import { useFavoritesStore } from '@/stores/favorites'
 import { ProductGrid } from '@/components/product/ProductGrid'
@@ -10,8 +11,12 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 export function FavoritesPage() {
   usePageMeta('Meus favoritos', 'Suas peças favoritas salvas em um só lugar.')
   const ids = useFavoritesStore((s) => s.ids)
-  const { products: storeProducts } = useAppStore()
+  const { products: storeProducts, hydrateCatalog } = useAppStore()
   const reduce = useReducedMotion()
+
+  useEffect(() => {
+    void hydrateCatalog()
+  }, [hydrateCatalog])
   const favorites = storeProducts.filter((p) => ids.includes(p.id))
 
   return (

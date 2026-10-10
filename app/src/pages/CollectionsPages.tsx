@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useEffect } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useAppStore } from '@/stores/app'
 import { ProductGrid } from '@/components/product/ProductGrid'
@@ -6,8 +6,12 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 
 export function NewsPage() {
   usePageMeta('Novidades', 'As peças recém-chegadas da nossa coleção.')
-  const { products: storeProducts } = useAppStore()
+  const { products: storeProducts, hydrateCatalog } = useAppStore()
   const reduce = useReducedMotion()
+
+  useEffect(() => {
+    void hydrateCatalog()
+  }, [hydrateCatalog])
   const news = useMemo(() =>
     [...storeProducts].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8),
     [storeProducts]
@@ -38,8 +42,12 @@ export function NewsPage() {
 
 export function OffersPage() {
   usePageMeta('Ofertas da semana', 'Preços especiais por tempo limitado.')
-  const { products: storeProducts } = useAppStore()
+  const { products: storeProducts, hydrateCatalog } = useAppStore()
   const reduce = useReducedMotion()
+
+  useEffect(() => {
+    void hydrateCatalog()
+  }, [hydrateCatalog])
   const offers = useMemo(() =>
     storeProducts.filter((p) => p.promotion),
     [storeProducts]
