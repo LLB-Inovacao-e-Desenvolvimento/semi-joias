@@ -196,6 +196,25 @@ npm run lint       # Verifica código (oxlint)
 npm run typecheck  # Verifica tipos TypeScript
 ```
 
+### Banco de dados (Neon/Postgres)
+```bash
+npm run db:seed:admin    # Cria o primeiro administrador (lê a senha do ambiente)
+npm run db:seed:catalog  # Semeia categorias + produtos + imagens do catálogo
+                         # (idempotente: não sobrescreve edições do admin;
+                         #  preços gravados em centavos)
+```
+
+### Testes
+```bash
+npm run test:auth    # Autenticação/sessões contra o banco (cria e apaga fixtures)
+npm run test:prices  # Fluxo de preço: persistência, API pública, erros (cria e apaga fixtures)
+npm run test:store   # Store do admin: servidor primeiro, rollback correto (sem banco)
+```
+
+> **Modelo monetário:** o banco guarda preços em **centavos inteiros** e a API
+> pública/admin recebe e devolve **reais** (ex.: `149.9`). A conversão vive em
+> `server/lib/money.ts` — não faça `* 100` em nenhum outro lugar do código.
+
 ---
 
 ## 🌍 Deploy em Produção

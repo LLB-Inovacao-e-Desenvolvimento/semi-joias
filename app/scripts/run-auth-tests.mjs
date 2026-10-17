@@ -16,7 +16,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 
@@ -49,6 +49,9 @@ try {
       format: 'esm',
       target: 'node22',
       sourcemap: 'inline',
+      // Modulos do cliente importam com o alias `@/`do Vite; sem isto o bundle
+      // de testes de store (ex.: tests/store-prices.test.ts) nao resolve.
+      alias: { '@': resolve(process.cwd(), 'src') },
       // O driver do Neon fala HTTP e o `node:test` precisa de metodos nativos.
       external: ['node:test', 'node:assert/strict', 'node:crypto'],
       logLevel: 'warning',

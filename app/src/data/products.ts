@@ -1,5 +1,5 @@
-import type { Product } from '@/types'
-import { productImages, productThumb } from './images'
+import type { Product } from '../types/index.js'
+import { productImages, productThumb } from './images.js'
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86400000).toISOString()
 

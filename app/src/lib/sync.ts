@@ -27,6 +27,9 @@ let isInitialized = false
 function getChannel(): BroadcastChannel {
   if (!channel) {
     channel = new BroadcastChannel(SYNC_CHANNEL_NAME)
+    // Em Node (testes), a BroadcastChannel seguraria o event loop aberto.
+    // No browser `unref` nao existe e a chamada e um no-op.
+    ;(channel as unknown as { unref?: () => void }).unref?.()
     channel.onmessage = (event: MessageEvent<SyncMessage>) => {
       const msg = event.data
       if (msg.sourceTabId === tabId) return

@@ -16,6 +16,9 @@
     "db:check": "drizzle-kit check",
     "db:verify": "node --env-file-if-exists=.env scripts/run-server-script.mjs server/db/verify.ts",
     "db:seed:admin": "node --env-file-if-exists=.env scripts/run-server-script.mjs server/db/seed-admin.ts",
+    "db:seed:catalog": "node --env-file-if-exists=.env scripts/run-server-script.mjs server/db/seed-catalog.ts",
+    "test:prices": "node --env-file-if-exists=.env scripts/run-auth-tests.mjs tests/prices.test.ts",
+    "test:store": "node scripts/run-auth-tests.mjs tests/store-prices.test.ts",
     "test:auth": "node --env-file-if-exists=.env scripts/run-auth-tests.mjs"
   },
   "dependencies": {

@@ -16,7 +16,10 @@ const UNSPLASH_URL_PATTERN =
 export const srcSetFor = (src: string | undefined | null, widths: number[] = [400, 800]): string | undefined => {
   const match = src ? UNSPLASH_URL_PATTERN.exec(src) : null
   if (!match) return undefined
-  const [, id, srcWidth, quality] = match
+  // Defaults so `noUncheckedIndexedAccess` (programa do servidor) aceita:
+  // o regex so casa com os 3 grupos preenchidos, os defaults nunca disparam.
+  const [, id = '', srcWidth = '0', quality = '62'] = match
+  if (!id) return undefined
   const candidates = new Set([...widths, Number(srcWidth)])
   return [...candidates]
     .sort((a, b) => a - b)

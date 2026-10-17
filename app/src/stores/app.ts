@@ -227,6 +227,39 @@ function nowISO(): string {
 }
 
 /**
+ * Sequenciador das hidratacoes do catalogo. Cada chamada pega um numero; a
+ * resposta so e aplicada se ainda for a mais recente. Isto impede que um
+ * fetch antecipado (ex.: boot) resolvido DEPOIS de um sync disparado por uma
+ * edicao do admin regrave o preco antigo por cima do novo.
+ */
+let catalogRequestSeq = 0
+
+/**
+ * O mock de `src/data/products.ts` existe APENAS para desenvolvimento
+ * offline (sem DATABASE_URL a API responde 500/economica). Em producao ele
+ * nunca pode virar catalogo: preco ficticio nao e preco de venda.
+ */
+const IS_DEV =
+  typeof import.meta !== 'undefined' && (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true
+
+/** Lê `{ data }` ou `{ error }` das rotas de API, sem quebrar em 204/HTML. */
+async function readApiPayload<T>(response: Response): Promise<T | undefined> {
+  if (response.status === 204) return undefined
+  const body = (await response.json().catch(() => undefined)) as
+    | { data?: T; error?: { message?: string } | string }
+    | undefined
+  return body && 'data' in body ? body.data : (body as T | undefined)
+}
+
+/** Extrai a mensagem de erro padronizada da API (`{ error: { message } }`). */
+function apiErrorMessage(payload: unknown, fallback: string): string {
+  const err = (payload as { error?: { message?: string } | string } | undefined)?.error
+  if (typeof err === 'string' && err) return err
+  if (err && typeof err === 'object' && typeof err.message === 'string') return err.message
+  return fallback
+}
+
+/**
  * Remove as chaves de autenticacao legadas do localStorage.
  *
  * `joias-auth-token` era um token que o proprio JavaScript lia e escrevia --
@@ -333,93 +366,73 @@ export const useAppStore = create<AppState & {
       lastSync: 0,
       ui: { sidebarOpen: false, theme: 'dark' },
 
+      /**
+       * Escreve produto no servidor PRIMEIRO, depois reflete no estado local.
+       *
+       * A versao anterior era otimista: aplicava no estado e tentava o POST.
+       * Como o id era gerado no cliente (`generateId`) e no servidor
+       * (`p${Date.now()}`) ao mesmo tempo, o produto existia com DOIS ids
+       * diferentes — edicoes seguintes miravam o id local e o PUT nao achava
+       * linha nenhuma. Agora quem gera o id e quem manda no produto e o
+       * servidor; o estado local adota o objeto retornado.
+       */
       addProduct: async (productData) => {
-        const now = nowISO()
-        const newProduct: Product = {
-          ...productData,
-          id: generateId('p'),
-          createdAt: now,
-          updatedAt: now
+        const response = await fetch('/api/admin/products', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(productData),
+        })
+        const payload = await readApiPayload<Product>(response)
+        if (!response.ok || !payload) {
+          throw new Error(apiErrorMessage(payload, 'Falha ao criar produto no servidor'))
         }
+        const newProduct = payload
         set(state => ({ products: [...state.products, newProduct] }))
-
-        try {
-          const response = await fetch('/api/admin/products', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(productData),
-          })
-          if (!response.ok) {
-            throw new Error('Falha ao criar produto no servidor')
-          }
-        } catch (error) {
-          console.error('[addProduct] Server create failed:', error)
-          set(state => ({ products: state.products.filter(p => p.id !== newProduct.id) }))
-          throw error
-        }
-
         broadcast('products:changed', { action: 'add', product: newProduct })
         return newProduct
       },
 
+      /**
+       * Atualiza produto no servidor PRIMEIRO; so reflete se durou.
+       *
+       * Duas falhas da versao anterior eliminadas aqui:
+       * 1. Otimismo: o estado recebia o novo preco ANTES do PUT. Se o PUT
+       *    falhasse, o "rollback" REAPLICAVA o mesmo novo preco (bug), entao
+       *    o admin via a alteracao mesmo sem nada ter sido gravado.
+       * 2. A resposta da API era ignorada. Agora o estado recebe EXATAMENTE o
+       *    produto que o servidor persistiu e devolveu — preco ja no
+       *    contrato publico (reais).
+       */
       updateProduct: async (id, updates) => {
-        const now = nowISO()
-        let updatedProduct: Product | undefined
-        set(state => {
-          const newProducts = state.products.map(p =>
-            p.id === id ? { ...p, ...updates, updatedAt: nowISO() } : p
-          )
-          updatedProduct = newProducts.find(p => p.id === id)
-          return { products: newProducts }
+        const response = await fetch(`/api/admin/products?id=${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(updates),
         })
-
-        try {
-          const response = await fetch(`/api/admin/products?id=${id}`, {
-            method: 'PUT',
-            headers: { 'content-type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(updates),
-          })
-          if (!response.ok) {
-            throw new Error('Falha ao atualizar produto no servidor')
-          }
-        } catch (error) {
-          console.error('[updateProduct] Server update failed:', error)
-          set(state => ({
-            products: state.products.map(p =>
-              p.id === id ? { ...p, ...updates, updatedAt: nowISO() } : p
-            )
-          }))
-          throw error
+        const payload = await readApiPayload<Product>(response)
+        if (!response.ok || !payload) {
+          throw new Error(apiErrorMessage(payload, 'Falha ao atualizar produto no servidor'))
         }
 
-        if (updatedProduct) broadcast('products:changed', { action: 'update', product: updatedProduct })
+        set(state => ({
+          products: state.products.map(p => (p.id === id ? payload : p)),
+        }))
+
+        broadcast('products:changed', { action: 'update', product: payload })
       },
 
       deleteProduct: async (id) => {
-        let deletedProduct: Product | undefined
-        set(state => {
-          deletedProduct = state.products.find(p => p.id === id)
-          return { products: state.products.filter(p => p.id !== id) }
+        const response = await fetch(`/api/admin/products?id=${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          credentials: 'include',
         })
-
-        try {
-          const response = await fetch(`/api/admin/products?id=${id}`, {
-            method: 'DELETE',
-            credentials: 'include',
-          })
-          if (!response.ok) {
-            throw new Error('Falha ao excluir produto no servidor')
-          }
-        } catch (error) {
-          console.error('[deleteProduct] Server delete failed:', error)
-          if (deletedProduct) {
-            set(state => ({ products: [...state.products, deletedProduct!] }))
-          }
-          throw error
+        if (!response.ok) {
+          const payload = await response.json().catch(() => undefined)
+          throw new Error(apiErrorMessage(payload, 'Falha ao excluir produto no servidor'))
         }
-
+        set(state => ({ products: state.products.filter(p => p.id !== id) }))
         broadcast('products:changed', { action: 'delete', productId: id })
       },
 
@@ -747,7 +760,25 @@ updateCategory: (id, updates) => {
         }
       },
 
+      /**
+       * A API publica e a fonte de verdade do catalogo. Semantica por cenario:
+       *
+       * - 200 com array valido (MESMO VAZIO): autoridade final. Substitui o
+       *   estado inteiro. Um banco vazio significa "loja sem produtos", nao
+       *   "mostre o mock" — exibir preco ficcional como preco vigente era o
+       *   bug original.
+       * - Erro HTTP, JSON invalido ou falha de rede: NAO esvazia a loja.
+       *   Mantem o ultimo estado conhecido (cached/persistido) e registra o
+       *   motivo no console. Dado velho e melhor que loja em branco numa
+       *   falha transitoria — mas dado INVENTADO nunca entra aqui: o mock so
+       *   existe como bootstrap de desenvolvimento offline (ver IS_DEV).
+       * - Resposta fora de ordem (poll lento resolvendo depois de um sync
+       *   mais novo): descartada pelo sequenciador; o valor mais recente
+       *   nunca e sobrescrito pelo mais antigo.
+       */
       hydrateCatalog: async () => {
+        const seq = ++catalogRequestSeq
+        const isStale = () => seq !== catalogRequestSeq
         try {
           const response = await fetch('/api/products', {
             method: 'GET',
@@ -755,17 +786,22 @@ updateCategory: (id, updates) => {
             headers: { 'cache-control': 'no-cache' },
           })
           if (response.ok) {
-            const payload = (await response.json()) as { data?: Product[] }
-            if (payload?.data && payload.data.length > 0) {
-              set(state => ({ products: payload.data! }))
+            const payload = (await response.json().catch(() => null)) as { data?: Product[] } | null
+            if (!payload || !Array.isArray(payload.data)) {
+              console.warn('[hydrateCatalog] Resposta da API publica invalida; mantendo catalogo atual.')
+            } else if (!isStale()) {
+              set({ products: payload.data })
             }
+          } else {
+            console.warn(`[hydrateCatalog] GET /api/products respondeu ${response.status}; mantendo catalogo atual.`)
           }
+          if (isStale()) return
           const catRes = await fetch('/api/categories', {
             method: 'GET',
             credentials: 'include',
           })
-          if (catRes.ok) {
-            const payload = (await catRes.json()) as { data?: Category[] }
+          if (catRes.ok && !isStale()) {
+            const payload = (await catRes.json().catch(() => null)) as { data?: Category[] } | null
             if (payload?.data && payload.data.length > 0) {
               const cats = payload.data.map((c: any) => ({
                 id: c.id as Category,
@@ -777,12 +813,13 @@ updateCategory: (id, updates) => {
                 active: c.active !== false,
                 subcategories: [],
               }))
-              set(state => ({ categories: cats as CategoryConfig[] }))
+              set({ categories: cats as CategoryConfig[] })
             }
           }
           void fetch('/api/store-config').catch(() => undefined)
         } catch {
-          // Offline ou sem rede: mantem os dados locais (ULTIMAS) como fallback.
+          // Falha de rede: mantem o catalogo atual. NUNCA injeta o mock aqui.
+          console.warn('[hydrateCatalog] Falha de rede ao consultar a API publica; mantendo catalogo atual.')
         }
       },
 
@@ -792,7 +829,10 @@ updateCategory: (id, updates) => {
 resetToDefaults: () => {
         const defaults: Product[] = DEFAULT_PRODUCTS.map(p => ({ ...p }))
         set({
-          products: defaults,
+          // Em DEV o mock serve de demo offline. Em producao o "padrao" do
+          // catalogo e o BANCO: limpa e reidrata da API logo abaixo, em vez
+          // de reintroduzir precos ficticios como se fossem vigentes.
+          products: IS_DEV ? defaults : [],
           categories: DEFAULT_CATEGORIES_CONFIG,
           homepage: DEFAULT_HOMEPAGE,
           // Nao recria admins: o reset de conteudo da loja nao pode fabricar
@@ -809,6 +849,7 @@ resetToDefaults: () => {
         clearLegacyAuthStorage()
         localStorage.removeItem('joias-products')
         broadcast('full:sync', { action: 'reset' })
+        void get().hydrateCatalog()
       }
     }),
     {
@@ -867,7 +908,9 @@ onRehydrateStorage: () => (state, error) => {
           return
         }
         if (!state) return
-        if (state.products.length === 0) {
+        if (state.products.length === 0 && IS_DEV) {
+          // Bootstrap de desenvolvimento offline. Em producao o catalogo nasce
+          // vazio ate o hydrateCatalog responder da API — jamais do mock.
           state.products = DEFAULT_PRODUCTS.map(p => ({ ...p }))
         }
         if (state.categories.length === 0) {

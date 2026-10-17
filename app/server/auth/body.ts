@@ -11,17 +11,28 @@ import { jsonError } from './guard.js'
 
 const MAX_BODY_BYTES = 4096
 
+/**
+ * Teto para rotas que recebem imagens data-URL do painel (produtos).
+ *
+ * Enquanto o upload for base64 (decisao de storage ainda pendente), o corpo
+ * de um produto com 3-4 fotos comprimidas passa facilmente de 4 KB e o
+ * cadastro inteiro falharia com `Corpo invalido`. 4 MB fica abaixo do limite
+ * de ~4,5 MB das Vercel Functions, entao a plataforma nao corta antes da
+ * validacao. As rotas de auth etc. seguem com o teto apertado padrao.
+ */
+export const MAX_BODY_BYTES_MEDIA = 4 * 1024 * 1024
+
 /** Le o corpo como JSON, ou `null` se for malformado ou grande demais. */
-export async function readJson(request: Request): Promise<unknown | null> {
+export async function readJson(request: Request, maxBytes = MAX_BODY_BYTES): Promise<unknown | null> {
   const declaredLength = request.headers.get('content-length')
   if (declaredLength) {
     const length = Number(declaredLength)
-    if (Number.isFinite(length) && length > MAX_BODY_BYTES) return null
+    if (Number.isFinite(length) && length > maxBytes) return null
   }
 
   try {
     const text = await request.text()
-    if (text.length > MAX_BODY_BYTES) return null
+    if (text.length > maxBytes) return null
     return JSON.parse(text) as unknown
   } catch {
     return null
