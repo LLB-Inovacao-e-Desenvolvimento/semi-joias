@@ -103,8 +103,16 @@ export function PaymentPage() {
                 <img
                   src={qrCodeUrl}
                   alt="QR Code Pix para pagamento"
-                  className="h-auto w-full max-w-xs object-contain"
+                  className="h-auto w-full max-w-sm object-contain"
                 />
+              </div>
+              <div className="w-full space-y-1 text-center">
+                <p className="text-sm font-semibold text-noir dark:text-ivory">
+                  {storeConfig.name}
+                </p>
+                <p className="text-xs text-stone-mid">
+                  Chave Pix: <span className="font-medium text-noir dark:text-ivory">{storeConfig.whatsapp}</span>
+                </p>
               </div>
               <div className="w-full space-y-3 text-center">
                 <p className="text-sm text-stone-mid">
