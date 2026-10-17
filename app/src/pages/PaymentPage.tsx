@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { QrCode, Copy, CheckCircle, MessageCircle, ArrowLeft, AlertCircle, ShoppingBag } from 'lucide-react'
 import { useCartStore } from '@/stores/cart'
 import { useAppStore } from '@/stores/app'
+import { STORE } from '@/config/store'
 import { formatPrice } from '@/utils/format'
 import { openWhatsApp } from '@/utils/whatsapp'
 import { usePageMeta } from '@/hooks/usePageMeta'
@@ -29,7 +30,7 @@ export function PaymentPage() {
   }, [products, reconcileWithCatalog])
 
   const total = subtotal()
-  const qrCodeUrl = storeConfig.qrCodeUrl
+  const qrCodeUrl = storeConfig.qrCodeUrl || STORE.qrCodeUrl
 
   if (items.length === 0) {
     return (

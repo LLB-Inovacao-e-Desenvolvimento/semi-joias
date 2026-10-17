@@ -28,7 +28,7 @@ function errorResponse(status: number, code: string, message: string): Response 
 
 function withDefaults(payload: Record<string, unknown>): Record<string, unknown> {
   const defaults = {
-    qrCodeUrl: '',
+    qrCodeUrl: '/pix-qr.jpg',
   }
   return { ...defaults, ...payload }
 }
