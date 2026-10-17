@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion, useReducedMotion, AnimatePresence } from 'motion/react'
 import {
   Bell,
@@ -7,9 +7,9 @@ import {
   ChevronRight,
   Heart,
   Maximize2,
-  MessageCircle,
   Minus,
   Plus,
+  QrCode,
   Ruler,
   Share2,
   ShoppingBag,
@@ -18,7 +18,6 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react'
-import { getProductBySlug } from '@/data/products'
 import { useAppStore } from '@/stores/app'
 import { useCartStore } from '@/stores/cart'
 import { useFavoritesStore } from '@/stores/favorites'
@@ -67,8 +66,20 @@ function SpecBlock({ title, items }: { title: string; items: string[] }) {
 
 export function ProductPage() {
   const { slug } = useParams<{ slug: string }>()
-  const product = getProductBySlug(slug ?? '')
+  const navigate = useNavigate()
+  /**
+   * O produto vem do store hidratado pela API publica — NUNCA do mock
+   * estatico (`@/data/products`). Ler do modulo era a causa de a pagina de
+   * detalhe exibir o preco do bundle mesmo depois de o admin altera-lo:
+   * o mock nao muda apos o build. Se o store ainda esta no fallback local
+   * (banco sem seed / offline), o mesmo mock continua servindo de reserva
+   * via `useAppStore.products`.
+   */
   const { products: storeProducts, hydrateCatalog } = useAppStore()
+  const product = useMemo(
+    () => storeProducts.find((p) => p.slug === (slug ?? '')) ?? null,
+    [storeProducts, slug],
+  )
 
   useEffect(() => {
     void hydrateCatalog()
@@ -179,9 +190,7 @@ export function ProductPage() {
 
   const buyNow = () => {
     addItem(product, quantity)
-    openWhatsApp(
-      `Olá! Gostaria de fazer um pedido:\n\nProduto: ${product.name}\nQuantidade: ${quantity}\nPreço: ${formatPrice(product.price * quantity)}\n\nTotal: ${formatPrice(product.price * quantity)}`,
-    )
+    navigate('/pagamento')
   }
 
   const details = product.details ?? {}
@@ -471,8 +480,8 @@ export function ProductPage() {
             disabled={product.stock <= 0}
             className="btn-outline w-full"
           >
-            <MessageCircle className="h-4 w-4" strokeWidth={1.75} />
-            Comprar pelo WhatsApp
+            <QrCode className="h-4 w-4" strokeWidth={1.75} />
+            Comprar agora
           </button>
 
           {product.stock <= 0 && (
@@ -667,9 +676,9 @@ export function ProductPage() {
             onClick={buyNow}
             disabled={product.stock <= 0}
             className="btn-outline shrink-0 px-4"
-            aria-label="Comprar pelo WhatsApp"
+            aria-label="Comprar agora com Pix"
           >
-            <MessageCircle className="h-4 w-4" strokeWidth={1.75} />
+            <QrCode className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
       </div>
