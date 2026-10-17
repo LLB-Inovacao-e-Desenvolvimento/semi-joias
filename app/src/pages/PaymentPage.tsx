@@ -107,9 +107,6 @@ export function PaymentPage() {
                 />
               </div>
               <div className="w-full space-y-1 text-center">
-                <p className="text-sm font-semibold text-noir dark:text-ivory">
-                  {storeConfig.name}
-                </p>
                 <p className="text-xs text-stone-mid">
                   Chave Pix: <span className="font-medium text-noir dark:text-ivory">{storeConfig.whatsapp}</span>
                 </p>
