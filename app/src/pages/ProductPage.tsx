@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { motion, useReducedMotion, AnimatePresence } from 'motion/react'
 import {
   Bell,
@@ -7,9 +7,9 @@ import {
   ChevronRight,
   Heart,
   Maximize2,
+  MessageCircle,
   Minus,
   Plus,
-  QrCode,
   Ruler,
   Share2,
   ShoppingBag,
@@ -66,7 +66,6 @@ function SpecBlock({ title, items }: { title: string; items: string[] }) {
 
 export function ProductPage() {
   const { slug } = useParams<{ slug: string }>()
-  const navigate = useNavigate()
   /**
    * O produto vem do store hidratado pela API publica — NUNCA do mock
    * estatico (`@/data/products`). Ler do modulo era a causa de a pagina de
@@ -190,7 +189,9 @@ export function ProductPage() {
 
   const buyNow = () => {
     addItem(product, quantity)
-    navigate('/pagamento')
+    openWhatsApp(
+      `Olá! Gostaria de fazer um pedido:\n\nProduto: ${product.name}\nQuantidade: ${quantity}\nPreço: ${formatPrice(product.price * quantity)}\n\nTotal: ${formatPrice(product.price * quantity)}`,
+    )
   }
 
   const details = product.details ?? {}
@@ -480,8 +481,8 @@ export function ProductPage() {
             disabled={product.stock <= 0}
             className="btn-outline w-full"
           >
-            <QrCode className="h-4 w-4" strokeWidth={1.75} />
-            Comprar agora
+            <MessageCircle className="h-4 w-4" strokeWidth={1.75} />
+            Comprar pelo WhatsApp
           </button>
 
           {product.stock <= 0 && (
@@ -676,9 +677,9 @@ export function ProductPage() {
             onClick={buyNow}
             disabled={product.stock <= 0}
             className="btn-outline shrink-0 px-4"
-            aria-label="Comprar agora com Pix"
+            aria-label="Comprar pelo WhatsApp"
           >
-            <QrCode className="h-4 w-4" strokeWidth={1.75} />
+            <MessageCircle className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
       </div>
