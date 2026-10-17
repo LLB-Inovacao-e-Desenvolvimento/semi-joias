@@ -17,7 +17,7 @@ export const STORE: StoreConfig = {
   installments: 3,
   promoBanner: 'Frete grátis em compras acima de R$ 199 · Parcele em até 3x · Embalagem especial para presente',
   lowStockThreshold: 5,
-  qrCodeUrl: ''
+  qrCodeUrl: '/pix-qr.jpg'
 }
 
 export const WHATSAPP_NUMBER = STORE.whatsapp.replace(/\D/g, '')

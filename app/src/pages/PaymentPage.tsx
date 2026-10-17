@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { QrCode, Copy, CheckCircle, MessageCircle, ArrowLeft, AlertCircle, ShoppingBag } from 'lucide-react'
@@ -12,9 +12,21 @@ export function PaymentPage() {
   usePageMeta('Pagamento Pix', 'Finalize seu pedido pagando via Pix.')
   const reduce = useReducedMotion()
   const navigate = useNavigate()
-  const { items, subtotal, clearCart } = useCartStore()
+  const { items, subtotal, clearCart, reconcileWithCatalog } = useCartStore()
   const storeConfig = useAppStore((s) => s.storeConfig)
+  const products = useAppStore((s) => s.products)
+  const hydrateCatalog = useAppStore((s) => s.hydrateCatalog)
   const [copied, setCopied] = useState(false)
+
+  // Ultima revalidacao do cliente antes de fechar o pedido: os precos do
+  // WhatsApp sao os do catalogo vigente, nao do snapshot persistido.
+  useEffect(() => {
+    void hydrateCatalog()
+  }, [hydrateCatalog])
+
+  useEffect(() => {
+    reconcileWithCatalog(products)
+  }, [products, reconcileWithCatalog])
 
   const total = subtotal()
   const qrCodeUrl = storeConfig.qrCodeUrl
@@ -97,6 +109,14 @@ export function PaymentPage() {
                 <p className="text-sm text-stone-mid">
                   Aponte a câmera ou abra seu app de banco para pagar
                 </p>
+                <button
+                  type="button"
+                  onClick={handleSendProof}
+                  className="btn-gold w-full"
+                >
+                  <MessageCircle className="h-4 w-4" strokeWidth={1.75} />
+                  Enviar comprovante no WhatsApp
+                </button>
                 {storeConfig.whatsapp && (
                   <button
                     type="button"
