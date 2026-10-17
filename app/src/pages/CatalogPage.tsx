@@ -81,8 +81,14 @@ export function CatalogPage({ initialCategory }: { initialCategory?: string }) {
   }, [filtersOpen])
 
   const subcats = useMemo(
-    () => SUBCATEGORIES.filter((s) => !category || s.category === category),
-    [category],
+    () =>
+      SUBCATEGORIES.filter(
+        (s) =>
+          (!category || s.category === category) &&
+          (subcategory === s.id ||
+            storeProducts.some((p) => p.category === s.category && p.subcategory === s.id)),
+      ),
+    [category, subcategory, storeProducts],
   )
 
   const products = useMemo(() => {
@@ -143,26 +149,6 @@ export function CatalogPage({ initialCategory }: { initialCategory?: string }) {
           Categoria
         </h3>
         <div className="mt-3 space-y-1">
-          <button
-            type="button"
-            onClick={() => {
-              setParams((prev) => {
-                const next = new URLSearchParams(prev)
-                next.delete('categoria')
-                next.delete('subcategoria')
-                return next
-              }, { replace: true })
-            }}
-            className={cn(
-              'flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors',
-              !category
-                ? 'bg-gold/10 font-medium text-gold'
-                : 'text-stone-mid hover:bg-gold/5 dark:text-stone-soft',
-            )}
-          >
-            Todas
-            <span className="text-xs text-stone-mid">{storeProducts.length}</span>
-          </button>
           {CATEGORIES.map((c) => (
             <button
               key={c.id}
@@ -210,7 +196,7 @@ export function CatalogPage({ initialCategory }: { initialCategory?: string }) {
             >
               {s.name}
               <span className="text-xs text-stone-mid">
-                {storeProducts.filter((p) => p.subcategory === s.id).length}
+                {storeProducts.filter((p) => p.category === s.category && p.subcategory === s.id).length}
               </span>
             </button>
           ))}

@@ -34,6 +34,7 @@ export const SUBCATEGORIES: SubcategoryInfo[] = [
   { id: 'colares', name: 'Colares', category: 'semi-joias' },
   { id: 'pulseiras', name: 'Pulseiras', category: 'semi-joias' },
   { id: 'conjuntos', name: 'Conjuntos', category: 'semi-joias' },
+  { id: 'pingentes', name: 'Pingentes', category: 'semi-joias' },
   { id: 'femininos', name: 'Femininos', category: 'perfumes' },
   { id: 'masculinos', name: 'Masculinos', category: 'perfumes' },
   { id: 'unissex', name: 'Unissex', category: 'perfumes' },
