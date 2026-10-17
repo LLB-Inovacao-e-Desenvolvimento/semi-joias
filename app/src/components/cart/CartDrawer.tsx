@@ -57,7 +57,7 @@ export function CartDrawer() {
             <div className="flex items-center justify-between border-b hairline px-6 py-5">
               <h2 className="flex items-center gap-2 font-display text-xl font-medium text-noir dark:text-ivory">
                 <ShoppingBag className="h-5 w-5 text-gold" strokeWidth={1.75} />
-                Sua sacola
+                Seu carrinho
                 <span className="text-sm text-stone-mid">({count()})</span>
               </h2>
               <button
@@ -75,7 +75,7 @@ export function CartDrawer() {
                 <span className="flex h-16 w-16 items-center justify-center rounded-full border hairline text-gold">
                   <ShoppingBag className="h-7 w-7" strokeWidth={1.5} />
                 </span>
-                <p className="font-display text-lg text-noir dark:text-ivory">Sua sacola está vazia</p>
+                <p className="font-display text-lg text-noir dark:text-ivory">Seu carrinho está vazio</p>
                 <p className="text-sm text-stone-mid">Descubra peças exclusivas no catálogo.</p>
                 <Link to="/catalogo" onClick={() => setOpen(false)} className="btn-gold mt-2">
                   Explorar catálogo
@@ -182,7 +182,7 @@ export function CartDrawer() {
                     onClick={() => setOpen(false)}
                     className="btn-outline mt-2 w-full"
                   >
-                    Ver sacola completa
+                    Ver carrinho completo
                   </Link>
                 </div>
               </>

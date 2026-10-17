@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { Minus, Plus, ShoppingBag, Trash2, QrCode } from 'lucide-react'
 import { useCartStore } from '@/stores/cart'
+import { useAppStore } from '@/stores/app'
 import { STORE } from '@/config/store'
 import { formatPrice, formatInstallment } from '@/utils/format'
 import { srcSetFor } from '@/data/images'
@@ -11,10 +12,22 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 export function CartPage() {
   usePageMeta('Carrinho de compras', 'Revise seus produtos antes de finalizar o pedido.')
   const navigate = useNavigate()
-  const { items, updateQuantity, removeItem, subtotal } = useCartStore()
+  const { items, updateQuantity, removeItem, subtotal, reconcileWithCatalog } = useCartStore()
+  const products = useAppStore((s) => s.products)
+  const hydrateCatalog = useAppStore((s) => s.hydrateCatalog)
   const [customerName, setCustomerName] = useState('')
   const reduce = useReducedMotion()
   const total = subtotal()
+
+  // Revalida os precos do carrinho contra o catalogo vigente. Sem isto, um
+  // snapshot antigo de localStorage cobraria o preco desatualizado.
+  useEffect(() => {
+    void hydrateCatalog()
+  }, [hydrateCatalog])
+
+  useEffect(() => {
+    reconcileWithCatalog(products)
+  }, [products, reconcileWithCatalog])
 
   const checkout = () => {
     if (items.length === 0) return
@@ -31,7 +44,7 @@ export function CartPage() {
       >
         <p className="eyebrow">Revisão do pedido</p>
         <h1 className="mt-4 font-display text-4xl font-medium tracking-tight text-noir dark:text-ivory md:text-5xl">
-          Sua sacola
+          Seu carrinho
         </h1>
       </motion.div>
 
@@ -40,7 +53,7 @@ export function CartPage() {
           <span className="flex h-16 w-16 items-center justify-center rounded-full border hairline text-gold">
             <ShoppingBag className="h-7 w-7" strokeWidth={1.5} />
           </span>
-          <p className="font-display text-xl text-noir dark:text-ivory">Sua sacola está vazia</p>
+          <p className="font-display text-xl text-noir dark:text-ivory">Seu carrinho está vazio</p>
           <p className="max-w-sm text-sm text-stone-mid">
             Adicione peças exclusivas do catálogo para montar seu pedido.
           </p>
