@@ -13,6 +13,7 @@ export function ContactPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [sent, setSent] = useState(false)
   const reduce = useReducedMotion()
+  const storeConfig = useAppStore((s) => s.storeConfig)
 
   const validate = () => {
     const next: Record<string, string> = {}
@@ -29,7 +30,8 @@ export function ContactPage() {
     if (!validate()) return
     setSent(true)
     const text = `Olá! Meu nome é ${form.name}.\n\n${form.message}`
-    window.open(`https://wa.me/${STORE.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`, '_blank')
+    const whatsapp = storeConfig.whatsapp || STORE.whatsapp
+    window.open(`https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`, '_blank')
   }
 
   return (
@@ -117,18 +119,18 @@ export function ContactPage() {
             <h3 className="flex items-center gap-2.5 font-display text-lg font-medium text-noir dark:text-ivory">
               <MessageCircle className="h-5 w-5 text-gold" strokeWidth={1.75} /> WhatsApp
             </h3>
-            <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">{STORE.whatsapp}</p>
+            <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">{storeConfig.whatsapp || STORE.whatsapp}</p>
             <button type="button" onClick={openWhatsAppContact} className="btn-outline mt-4 w-full">
               Chamar agora
             </button>
           </div>
-          {STORE.qrCodeUrl && (
+          {(storeConfig.qrCodeUrl || STORE.qrCodeUrl) && (
             <div className="card-lux p-6">
               <h3 className="flex items-center gap-2.5 font-display text-lg font-medium text-noir dark:text-ivory">
                 <QrCode className="h-5 w-5 text-gold" strokeWidth={1.75} /> QR Code Pix
               </h3>
               <img
-                src={STORE.qrCodeUrl}
+                src={storeConfig.qrCodeUrl || STORE.qrCodeUrl}
                 alt="QR Code Pix"
                 className="mt-4 w-full max-w-64 h-auto rounded-lg object-cover"
               />
@@ -139,19 +141,19 @@ export function ContactPage() {
             <h3 className="flex items-center gap-2.5 font-display text-lg font-medium text-noir dark:text-ivory">
               <Mail className="h-5 w-5 text-gold" strokeWidth={1.75} /> E-mail
             </h3>
-            <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">{STORE.email}</p>
+            <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">{storeConfig.email || STORE.email}</p>
           </div>
           <div className="card-lux p-6">
             <h3 className="flex items-center gap-2.5 font-display text-lg font-medium text-noir dark:text-ivory">
               <MapPin className="h-5 w-5 text-gold" strokeWidth={1.75} /> Endereço
             </h3>
-            <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">{STORE.address}</p>
+            <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">{storeConfig.address || STORE.address}</p>
           </div>
           <div className="card-lux p-6">
             <h3 className="flex items-center gap-2.5 font-display text-lg font-medium text-noir dark:text-ivory">
               <Clock className="h-5 w-5 text-gold" strokeWidth={1.75} /> Horário
             </h3>
-            <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">{STORE.hours}</p>
+            <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">{storeConfig.hours || STORE.hours}</p>
           </div>
         </motion.div>
       </div>

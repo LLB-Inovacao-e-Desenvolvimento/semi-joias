@@ -150,7 +150,7 @@ export interface AppState {
   finance: FinancialRecord[]
   promotions: Promotion[]
   stockMovements: StockMovement[]
-  storeConfig: StoreConfig & { lowStockThreshold?: number }
+  storeConfig: StoreConfig & { lowStockThreshold?: number; homepage?: HomepageConfig }
   /**
    * Estado de sessao DERIVADO, usado apenas para renderizar a UI.
    *
@@ -332,7 +332,7 @@ export const useAppStore = create<AppState & {
   updatePromotion: (id: string, updates: Partial<Promotion>) => void
   deletePromotion: (id: string) => void
   addStockMovement: (m: Omit<StockMovement, 'id' | 'createdAt'>) => StockMovement
-  updateStoreConfig: (cfg: Partial<StoreConfig>) => void
+  updateStoreConfig: (cfg: Partial<StoreConfig>) => Promise<void>
   hydrateStoreConfig: () => Promise<void>
   hydrateCatalog: () => Promise<void>
   toggleSidebar: () => void
@@ -725,22 +725,37 @@ updateCategory: (id, updates) => {
         return newMovement
       },
 
-      updateStoreConfig: (cfg) => {
+      updateStoreConfig: async (cfg) => {
+        const previous = get().storeConfig
+
+        // Atualiza de forma otimista para feedback imediato na UI.
         set(state => ({ storeConfig: { ...state.storeConfig, ...cfg } }))
         broadcast('settings:changed', { action: 'update', config: get().storeConfig })
 
-        // Persiste no servidor. Se a chamada falhar, o estado local ja foi
-        // atualizado; o usuario vera a mudanca ate recarregar, mas como
-        // qualquer outro save do admin. O `hydrateStoreConfig` no boot e o
-        // lugar onde o servidor volta a ser a fonte de verdade.
-        void fetch('/api/store-config', {
-          method: 'PUT',
-          credentials: 'include',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ data: get().storeConfig }),
-        }).catch(() => {
-          // Offline ou sem sessao admin: ignora para nao quebrar o fluxo da UI.
-        })
+        // Persiste no servidor e aguarda a confirmação.
+        let response: Response
+        try {
+          response = await fetch('/api/store-config', {
+            method: 'PUT',
+            credentials: 'include',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ data: get().storeConfig }),
+          })
+        } catch (err) {
+          // Falha de rede: reverte o estado otimista e propaga o erro.
+          set({ storeConfig: previous })
+          broadcast('settings:changed', { action: 'revert', config: previous })
+          throw err instanceof Error ? err : new Error('Erro de rede ao salvar configurações da loja')
+        }
+
+        if (!response.ok) {
+          // Erro do servidor (403, 500, etc.): reverte e propaga a mensagem do servidor.
+          const serverMessage = await response.text().catch(() => '')
+          const message = serverMessage || `Erro do servidor (${response.status}) ao salvar configurações da loja`
+          set({ storeConfig: previous })
+          broadcast('settings:changed', { action: 'revert', config: previous })
+          throw new Error(message)
+        }
       },
 
       hydrateStoreConfig: async () => {

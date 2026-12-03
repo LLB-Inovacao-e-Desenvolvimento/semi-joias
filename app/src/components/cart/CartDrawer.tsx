@@ -4,12 +4,14 @@ import { Link } from 'react-router-dom'
 import { Minus, Plus, QrCode, ShoppingBag, Trash2, X } from 'lucide-react'
 import { useCartStore } from '@/stores/cart'
 import { STORE } from '@/config/store'
+import { useAppStore } from '@/stores/app'
 import { formatPrice, formatInstallment } from '@/utils/format'
 import { srcSetFor } from '@/data/images'
 
 export function CartDrawer() {
   const { items, isOpen, setOpen, updateQuantity, removeItem, subtotal, count } = useCartStore()
   const [customerName, setCustomerName] = useState('')
+  const storeConfig = useAppStore((s) => s.storeConfig)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -169,7 +171,7 @@ export function CartDrawer() {
                       <span className="text-gold">{formatPrice(total)}</span>
                     </div>
                     <p className="text-xs text-stone-mid">
-                      ou {formatInstallment(total, STORE.installments)}
+                      ou {formatInstallment(total, storeConfig.installments || STORE.installments)}
                     </p>
                   </div>
 

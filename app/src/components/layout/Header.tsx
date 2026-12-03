@@ -23,6 +23,7 @@ export function Header({ className }: { className?: string }) {
   const { theme, toggle } = useThemeStore()
   const navigate = useNavigate()
   const auth = useAppStore((s) => s.auth)
+  const storeConfig = useAppStore((s) => s.storeConfig)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -44,7 +45,7 @@ export function Header({ className }: { className?: string }) {
         <div
           className={cn(
             'transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]',
-            compact ? 'h-0 overflow-hidden opacity-0' : 'opacity-100',
+            compact ? 'opacity-100 py-1' : 'opacity-100 py-2',
           )}
           aria-hidden={compact}
         >
@@ -53,7 +54,7 @@ export function Header({ className }: { className?: string }) {
         <div
           className={cn(
             'mx-auto flex items-center justify-between gap-4 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]',
-            compact ? 'mt-0 max-w-none px-4 py-3 sm:px-6 lg:px-8' : 'mt-3 max-w-[1400px] px-4 py-4 sm:px-6 lg:px-10',
+            compact ? 'mt-0 max-w-[1400px] px-4 py-3 sm:px-6 lg:px-8' : 'mt-3 max-w-[1400px] px-4 py-4 sm:px-6 lg:px-10',
           )}
         >
           <div
@@ -65,18 +66,18 @@ export function Header({ className }: { className?: string }) {
             <Link
               to="/"
               className="group flex items-center gap-3"
-              aria-label={`${STORE.name} — Início`}
+              aria-label={`${storeConfig.name || STORE.name} — Início`}
             >
-              {STORE.logo && (
+              {storeConfig.logo || STORE.logo && (
                 <img
-                  src={STORE.logo}
-                  alt={STORE.name}
+                  src={storeConfig.logo || STORE.logo}
+                  alt={storeConfig.name || STORE.name}
                   className="h-9 w-auto transition-transform duration-500 group-hover:scale-105"
                 />
               )}
               <span className="hidden flex-col sm:flex">
                 <span className="font-display text-lg leading-none font-semibold tracking-wide text-noir dark:text-ivory">
-                  {STORE.name}
+                  {storeConfig.name || STORE.name}
                 </span>
                 <span className="text-[9px] font-medium tracking-[0.3em] text-gold uppercase">
                   Joias · Perfumes

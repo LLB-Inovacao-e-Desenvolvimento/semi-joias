@@ -99,10 +99,10 @@ export function AdminSettingsPage() {
     e.preventDefault()
     setSaving(true)
     try {
-      updateStoreConfig(storeForm)
+      await updateStoreConfig(storeForm)
       showToast('success', 'Configurações da loja salvas')
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Erro ao salvar')
+      showToast('error', err instanceof Error ? err.message : 'Erro ao salvar configurações da loja')
     } finally {
       setSaving(false)
     }

@@ -78,7 +78,7 @@ export function QuickView() {
                 alt={product.name}
                 srcSet={srcSetFor(product.thumbnail)}
                 sizes="(min-width: 768px) 45vw, 90vw"
-                className="aspect-square w-full object-cover"
+                className="aspect-square w-full object-contain"
               />
               {product.badge && (
                 <div className="absolute top-3 left-3">

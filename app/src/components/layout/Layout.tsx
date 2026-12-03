@@ -11,9 +11,9 @@ import { BottomNav } from './BottomNav'
 
 export function Layout() {
   return (
-    <div className="noise-overlay flex min-h-screen flex-col">
+    <div className="noise-overlay flex min-h-screen flex-col overflow-x-hidden">
       <ScrollToTop />
-      <Header className="hidden lg:block" />
+      <Header />
       <motion.main
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

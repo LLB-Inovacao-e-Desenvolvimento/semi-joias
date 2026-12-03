@@ -23,6 +23,7 @@ export function BottomNav() {
   const favCount = useFavoritesStore((s) => s.ids.length)
   const { theme, toggle } = useThemeStore()
   const auth = useAppStore((s) => s.auth)
+  const storeConfig = useAppStore((s) => s.storeConfig)
 
   const handleLogout = async () => {
     await useAppStore.getState().logout()
@@ -168,7 +169,7 @@ export function BottomNav() {
                 </div>
 
                 <p className="text-center text-[10px] tracking-[0.3em] text-gold/60 uppercase">
-                  {STORE.slogan}
+                  {storeConfig.slogan || STORE.slogan}
                 </p>
               </div>
             </motion.div>

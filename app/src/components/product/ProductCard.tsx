@@ -64,7 +64,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
       transition={{ duration: 0.6, delay: (index % 4) * 0.06, ease: [0.16, 1, 0.3, 1] }}
       className="group relative cursor-pointer overflow-hidden rounded-2xl border hairline bg-white/70 shadow-[0_2px_20px_rgba(13,13,13,0.05)] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-[0_16px_50px_rgba(13,13,13,0.12)] dark:bg-noir-2/70 dark:hover:shadow-[0_16px_50px_rgba(0,0,0,0.55)]"
     >
-      <div className="relative aspect-square overflow-hidden">
+      <div className="relative aspect-[4/5] overflow-hidden">
         <button
           type="button"
           onClick={onView3D}
@@ -78,7 +78,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
             srcSet={srcSetFor(product.thumbnail)}
             sizes="(min-width: 1024px) 250px, (min-width: 640px) 30vw, 45vw"
             className={cn(
-              'h-full w-full object-cover transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.06]',
+              'h-full w-full object-contain transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.06]',
               hasSecondImage && 'group-hover:opacity-0',
             )}
           />
@@ -88,7 +88,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
               alt=""
               aria-hidden="true"
               loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover opacity-0 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.06] group-hover:opacity-100"
+              className="absolute inset-0 h-full w-full object-contain opacity-0 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.06] group-hover:opacity-100"
             />
           )}
         </button>

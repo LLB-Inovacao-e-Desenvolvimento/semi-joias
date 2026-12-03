@@ -51,7 +51,7 @@ export function ProductGridShopee({
       <div className="relative">
         <div
           className={cn(
-            '-mx-4 sm:mx-0 px-4 sm:px-0',
+            'px-4 sm:px-0',
             'grid grid-cols-2 gap-3',
             'sm:grid-cols-3 sm:gap-4',
             'lg:grid-cols-4 lg:gap-6',

@@ -18,7 +18,8 @@ export default function HomePage() {
   // hidratado (store), nao o do mock estatico do bundle.
   const storeProducts = useAppStore((s) => s.products)
   const product3D = view3dId ? (storeProducts.find((p) => p.id === view3dId) ?? null) : null
-  usePageMeta(STORE.name, STORE.description)
+  const storeConfig = useAppStore((s) => s.storeConfig)
+  usePageMeta(storeConfig.name || STORE.name, storeConfig.description || STORE.description)
   return (
     <>
       <Hero />

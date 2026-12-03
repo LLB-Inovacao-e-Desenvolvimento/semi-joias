@@ -95,6 +95,7 @@ export function ProductPage() {
   const trackRecent = useRecentStore((s) => s.track)
   const showToast = useToastStore((s) => s.show)
   const reduce = useReducedMotion()
+  const storeConfig = useAppStore((s) => s.storeConfig)
 
   useEffect(() => {
     setActiveImage(0)
@@ -105,11 +106,11 @@ export function ProductPage() {
 
   useEffect(() => {
     if (!product) return
-    document.title = `${product.name} — ${STORE.name}`
+    document.title = `${product.name} — ${storeConfig.name || STORE.name}`
     const meta = document.querySelector('meta[name="description"]')
     if (meta) meta.setAttribute('content', product.shortDescription)
     return () => {
-      document.title = STORE.name
+      document.title = storeConfig.name || STORE.name
     }
   }, [product])
 
@@ -257,7 +258,7 @@ export function ProductPage() {
               alt={product.name}
               fetchPriority="high"
               className={cn(
-                'aspect-[4/5] w-full object-cover transition-transform duration-500',
+                'aspect-[4/5] w-full object-contain transition-transform duration-500',
                 zoom && !view3d && 'cursor-zoom-out scale-150',
               )}
               onClick={() => !view3d && setZoom((v) => !v)}
@@ -316,7 +317,7 @@ export function ProductPage() {
                   )}
                   aria-label={`Ver imagem ${i + 1}`}
                 >
-                  <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  <img src={img} alt="" className="h-full w-full object-contain" loading="lazy" />
                 </button>
               ))}
             </div>
@@ -358,7 +359,7 @@ export function ProductPage() {
             )}
           </div>
           <p className="text-sm text-stone-mid">
-            ou {formatInstallment(product.price, STORE.installments)} sem juros
+            ou {formatInstallment(product.price, storeConfig.installments || STORE.installments)} sem juros
           </p>
 
           <div
@@ -667,7 +668,7 @@ export function ProductPage() {
               showToast(`${product.name} adicionado ao carrinho`)
             }}
             disabled={product.stock <= 0}
-            className="btn-gold flex-1"
+            className="btn-gold flex-1 min-w-[0]"
           >
             <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
             Adicionar ao carrinho
@@ -676,7 +677,7 @@ export function ProductPage() {
             type="button"
             onClick={buyNow}
             disabled={product.stock <= 0}
-            className="btn-outline shrink-0 px-4"
+            className="btn-outline px-3 sm:px-4"
             aria-label="Comprar pelo WhatsApp"
           >
             <MessageCircle className="h-4 w-4" strokeWidth={1.75} />

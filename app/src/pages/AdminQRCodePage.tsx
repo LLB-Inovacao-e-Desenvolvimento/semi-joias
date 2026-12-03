@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'motion/react'
 import { QrCode, Download, Copy, Check, Share2, Smartphone, Monitor, Link as LinkIcon } from 'lucide-react'
 import { STORE } from '@/config/store'
+import { useAppStore } from '@/stores/app'
 import { Button } from '@/components/ui/Button'
 
 export function AdminQRCodePage() {
@@ -16,6 +17,7 @@ export function AdminQRCodePage() {
     }
     return 'https://app-five-alpha-53.vercel.app'
   })
+  const storeConfig = useAppStore((s) => s.storeConfig)
 
   const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null)
 
@@ -72,7 +74,7 @@ export function AdminQRCodePage() {
   const downloadQR = () => {
     if (!canvasEl) return
     const link = document.createElement('a')
-    link.download = `${STORE.name.replace(/\s+/g, '-')}-qr.png`
+    link.download = `${(storeConfig.name || STORE.name).replace(/\s+/g, '-')}-qr.png`
     link.href = canvasEl.toDataURL('image/png')
     link.click()
   }
@@ -86,8 +88,8 @@ export function AdminQRCodePage() {
   const shareUrl = async () => {
     if (navigator.share) {
       await navigator.share({
-        title: STORE.name,
-        text: `Conheça a ${STORE.name} - ${STORE.slogan}`,
+        title: storeConfig.name || STORE.name,
+        text: `Conheça a ${storeConfig.name || STORE.name} - ${storeConfig.slogan || STORE.slogan}`,
         url: storeUrl
       })
     } else {
@@ -136,12 +138,12 @@ export function AdminQRCodePage() {
                     className="mx-auto"
                     width={qrSize}
                     height={qrSize}
-                    aria-label={`QR Code da ${STORE.name}`}
+                    aria-label={`QR Code da ${storeConfig.name || STORE.name}`}
                   />
                 </div>
                 
                 <div className="text-center w-full max-w-xs">
-                  <p className="font-medium text-noir dark:text-ivory">{STORE.name}</p>
+                  <p className="font-medium text-noir dark:text-ivory">{storeConfig.name || STORE.name}</p>
                   <p className="text-sm text-stone-mid dark:text-stone-soft break-all">{storeUrl}</p>
                 </div>
               </div>

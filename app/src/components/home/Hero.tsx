@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { ArrowDown, Sparkles, UserPlus } from 'lucide-react'
 import { STORE } from '@/config/store'
+import { useAppStore } from '@/stores/app'
 import { Button } from '../ui/Button'
 import { GoldRing3D } from '../three/GoldRing3D'
 import { Link } from 'react-router-dom'
@@ -10,6 +11,7 @@ import { cn } from '@/utils/cn'
 export function Hero() {
   const ref = useRef<HTMLElement>(null)
   const reduce = useReducedMotion()
+  const storeConfig = useAppStore((s) => s.storeConfig)
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start start', 'end start'],
@@ -130,7 +132,7 @@ export function Hero() {
             className="absolute right-4 bottom-8 rounded-2xl border border-gold/25 bg-white/60 px-5 py-4 backdrop-blur-xl dark:bg-noir-2/60"
           >
             <p className="text-[10px] tracking-[0.25em] text-gold uppercase">Assinatura da marca</p>
-            <p className="mt-1 font-display text-lg text-noir dark:text-ivory">{STORE.slogan}</p>
+            <p className="mt-1 font-display text-lg text-noir dark:text-ivory">{storeConfig.slogan || STORE.slogan}</p>
           </motion.div>
         </motion.div>
       </motion.div>

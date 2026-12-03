@@ -1,7 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import { Layout } from '@/components/layout/Layout'
 import { AdminLayout } from '@/components/admin/AdminLayout'
-import { ProtectedRoute, AdminRoute, PublicOnlyRoute, AuthLayout, RequireAuthOrRegister } from '@/components/auth/ProtectedRoute'
+import { ProtectedRoute, AdminRoute, PublicOnlyRoute, AuthLayout } from '@/components/auth/ProtectedRoute'
 import HomePage from '@/pages/HomePage'
 import CatalogPage from '@/pages/CatalogPage'
 import CategoryPage from '@/pages/CategoryPage'
@@ -34,13 +34,8 @@ export default function App() {
   return (
     <Routes>
       <Route element={<AuthLayout />}>
-        <Route element={<RequireAuthOrRegister />}>
-          <Route element={<Layout />}>
-            <Route path="/" element={<HomePage />} />
-          </Route>
-        </Route>
-
         <Route element={<Layout />}>
+          <Route path="/" element={<HomePage />} />
           <Route path="/sobre" element={<AboutPage />} />
           <Route path="/contato" element={<ContactPage />} />
           <Route path="/politica-de-privacidade" element={<PolicyPage page="politica-de-privacidade" />} />
@@ -48,6 +43,13 @@ export default function App() {
           <Route path="/trocas-e-garantia" element={<PolicyPage page="trocas-e-garantia" />} />
           <Route path="/carrinho" element={<CartPage />} />
           <Route path="/pagamento" element={<PaymentPage />} />
+          <Route path="/catalogo" element={<CatalogPage />} />
+          <Route path="/joias" element={<CategoryPage initialCategory="joias" />} />
+          <Route path="/semi-joias" element={<CategoryPage initialCategory="semi-joias" />} />
+          <Route path="/perfumes" element={<CategoryPage initialCategory="perfumes" />} />
+          <Route path="/novidades" element={<NewsPage />} />
+          <Route path="/ofertas" element={<OffersPage />} />
+          <Route path="/produto/:slug" element={<ProductPage />} />
         </Route>
 
         <Route element={<PublicOnlyRoute />}>
@@ -57,15 +59,6 @@ export default function App() {
         <Route path="/register" element={<RegisterPage />} />
 
         <Route element={<ProtectedRoute />}>
-          <Route element={<Layout />}>
-            <Route path="/catalogo" element={<CatalogPage />} />
-            <Route path="/joias" element={<CategoryPage initialCategory="joias" />} />
-            <Route path="/semi-joias" element={<CategoryPage initialCategory="semi-joias" />} />
-            <Route path="/perfumes" element={<CategoryPage initialCategory="perfumes" />} />
-            <Route path="/novidades" element={<NewsPage />} />
-            <Route path="/ofertas" element={<OffersPage />} />
-            <Route path="/produto/:slug" element={<ProductPage />} />
-          </Route>
           <Route path="/favoritos" element={<FavoritesPage />} />
           <Route path="/minha-conta" element={<ProfilePage />} />
           <Route path="/meus-pedidos" element={<OrdersPage />} />

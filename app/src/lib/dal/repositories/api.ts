@@ -112,7 +112,7 @@ export function createApiCategoryRepository(): CategoryRepository {
 export function createApiStoreConfigRepository(): StoreConfigRepository {
   return {
     async getStoreConfig(): Promise<StoreConfig> {
-      const res = await http<{ data: StoreConfig }>('/api/store/config')
+      const res = await http<{ data: StoreConfig }>('/api/store-config')
       return res.data as StoreConfig
     },
   }

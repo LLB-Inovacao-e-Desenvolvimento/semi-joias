@@ -43,12 +43,14 @@ interface SectionFormData {
 }
 
 export function AdminHomepagePage() {
-  const { homepage, updateHomepage, reorderHomepageSections, addBanner, updateBanner, deleteBanner, products } = useAppStore()
+  const { homepage, updateHomepage, reorderHomepageSections, addBanner, updateBanner, deleteBanner, products, updateStoreConfig } = useAppStore()
 
   const [editingSection, setEditingSection] = useState<SectionFormData | null>(null)
   const [editingBanner, setEditingBanner] = useState<typeof homepage.banners[0] | null>(null)
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [hero3DEnabled, setHero3DEnabled] = useState(homepage.hero.enable3D)
+  const [saving, setSaving] = useState(false)
+  const [lastSaved, setLastSaved] = useState<Date | null>(null)
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setMsg({ type, text })
@@ -59,6 +61,29 @@ export function AdminHomepagePage() {
     setHero3DEnabled(enabled)
     updateHomepage({ hero: { ...homepage.hero, enable3D: enabled } })
     showToast('success', `Animação 3D ${enabled ? 'ativada' : 'desativada'}`)
+  }
+
+  /**
+   * Persiste a configuracao atual da homepage no servidor.
+   *
+   * As edicoes individuais (onChange) ja aplicam no estado local de forma
+   * imediata (UX fluida) e disparam `homepage:changed` para sincronizar
+   * clientes em tempo real. Este botao confirma a persistencia no servidor:
+   * envia a `homepage` completa dentro de `storeConfig` via
+   * `PUT /api/store-config` (mesmo endpoint ja usado pelas configuracoes da
+   * loja — nao eh necessario criar endpoint novo).
+   */
+  const saveHomepage = async () => {
+    setSaving(true)
+    try {
+      await updateStoreConfig({ homepage })
+      setLastSaved(new Date())
+      showToast('success', 'Alteracoes da homepage salvas no servidor')
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Erro ao salvar homepage')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const openSectionEdit = (section: typeof homepage.sections[0]) => {
@@ -164,6 +189,21 @@ export function AdminHomepagePage() {
         <div>
           <h1 className="font-display text-2xl font-semibold text-noir dark:text-ivory">Editor da Homepage</h1>
           <p className="text-sm text-stone-mid dark:text-stone-soft mt-1">Configure as seções da página inicial</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button
+            disabled={saving}
+            loading={saving}
+            onClick={saveHomepage}
+          >
+            <Save className="h-4 w-4" strokeWidth={1.75} />
+            Salvar Alterações da Homepage
+          </Button>
+          {lastSaved && (
+            <span className="text-xs text-stone-mid dark:text-stone-soft">
+              Salvo em {lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
         </div>
       </div>
 

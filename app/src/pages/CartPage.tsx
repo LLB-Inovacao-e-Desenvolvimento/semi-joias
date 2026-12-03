@@ -17,6 +17,7 @@ export function CartPage() {
   const hydrateCatalog = useAppStore((s) => s.hydrateCatalog)
   const [customerName, setCustomerName] = useState('')
   const reduce = useReducedMotion()
+  const storeConfig = useAppStore((s) => s.storeConfig)
   const total = subtotal()
 
   // Revalida os precos do carrinho contra o catalogo vigente. Sem isto, um
@@ -157,7 +158,7 @@ export function CartPage() {
                 <span>Total</span>
                 <span className="text-gold">{formatPrice(total)}</span>
               </div>
-              <p className="text-xs text-stone-mid">ou {formatInstallment(total, STORE.installments)}</p>
+              <p className="text-xs text-stone-mid">ou {formatInstallment(total, storeConfig.installments || STORE.installments)}</p>
             </div>
 
             <button type="button" onClick={checkout} className="btn-gold mt-6 w-full">

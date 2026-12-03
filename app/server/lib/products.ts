@@ -22,7 +22,7 @@ export function toPublicProduct(row: ProductRow, images: string[]) {
     category: row.categoryId,
     subcategory: row.subcategory,
     brand: '',
-    description: row.shortDescription || '',
+    description: row.richDescription || row.shortDescription || '',
     shortDescription: row.shortDescription || '',
     richDescription: row.richDescription || '',
     benefits: row.benefits || [],

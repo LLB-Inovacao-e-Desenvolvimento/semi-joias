@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { Camera, Mail, MessageCircle } from 'lucide-react'
 import { STORE } from '@/config/store'
+import { useAppStore } from '@/stores/app'
 import { ABOUT_IMG } from '@/data/images'
 import { SectionTitle } from '@/components/ui/SectionTitle'
 import { openWhatsAppContact } from '@/utils/whatsapp'
@@ -9,13 +10,14 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 export function AboutPage() {
   usePageMeta('Sobre nós', 'Conheça nossa história e o cuidado em cada peça.')
   const reduce = useReducedMotion()
+  const storeConfig = useAppStore((s) => s.storeConfig)
 
   return (
     <div className="container-lux pt-24 pb-20 lg:pt-36 lg:pb-20">
       <SectionTitle
         eyebrow="Nossa história"
         title="Quem somos"
-        description={STORE.description}
+        description={storeConfig.description || STORE.description}
       />
 
       <div className="grid items-center gap-12 lg:grid-cols-2">
@@ -69,17 +71,17 @@ export function AboutPage() {
           {
             icon: MessageCircle,
             title: 'WhatsApp',
-            text: STORE.whatsapp,
+            text: storeConfig.whatsapp || STORE.whatsapp,
             action: openWhatsAppContact,
             label: 'Chamar no WhatsApp',
           },
           {
             icon: Camera,
             title: 'Instagram',
-            text: STORE.instagram,
+            text: storeConfig.instagram || STORE.instagram,
             label: 'Seguir',
           },
-          { icon: Mail, title: 'E-mail', text: STORE.email, label: 'Enviar e-mail' },
+          { icon: Mail, title: 'E-mail', text: storeConfig.email || STORE.email, label: 'Enviar e-mail' },
         ].map((item, i) => (
           <motion.div
             key={item.title}
