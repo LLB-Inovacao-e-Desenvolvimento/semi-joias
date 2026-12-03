@@ -120,7 +120,11 @@ export function ContactPage() {
               <MessageCircle className="h-5 w-5 text-gold" strokeWidth={1.75} /> WhatsApp
             </h3>
             <p className="mt-2 text-sm text-stone-mid dark:text-stone-soft">{storeConfig.whatsapp || STORE.whatsapp}</p>
-            <button type="button" onClick={openWhatsAppContact} className="btn-outline mt-4 w-full">
+            <button
+              type="button"
+              onClick={() => openWhatsAppContact(storeConfig.whatsapp || STORE.whatsapp)}
+              className="btn-outline mt-4 w-full"
+            >
               Chamar agora
             </button>
           </div>

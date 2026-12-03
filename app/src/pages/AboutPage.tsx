@@ -99,7 +99,11 @@ export function AboutPage() {
             </h3>
             <p className="mt-1 text-sm text-stone-mid dark:text-stone-soft">{item.text}</p>
             {item.action && (
-              <button type="button" onClick={item.action} className="btn-outline mt-4">
+              <button
+                type="button"
+                onClick={() => item.action(storeConfig.whatsapp || STORE.whatsapp)}
+                className="btn-outline mt-4"
+              >
                 {item.label}
               </button>
             )}
