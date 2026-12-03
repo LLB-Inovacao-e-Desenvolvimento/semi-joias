@@ -11,6 +11,8 @@ import CartPage from '@/pages/CartPage'
 import AboutPage from '@/pages/AboutPage'
 import ContactPage from '@/pages/ContactPage'
 import PolicyPage from '@/pages/PolicyPage'
+import ForgotPasswordPage from '@/pages/ForgotPasswordPage'
+import ResetPasswordPage from '@/pages/ResetPasswordPage'
 import { NewsPage, OffersPage } from '@/pages/CollectionsPages'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage'
@@ -57,6 +59,9 @@ export default function App() {
         </Route>
 
         <Route path="/register" element={<RegisterPage />} />
+
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="/favoritos" element={<FavoritesPage />} />

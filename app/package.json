@@ -46,11 +46,13 @@
     "@rolldown/binding-win32-x64-msvc": "^1.2.4"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vercel/node": "^20.0.0",
     "@vitejs/plugin-react": "^6.0.4",
     "drizzle-kit": "^0.31.11",
+    "nodemailer": "^10.6.3",
     "oxlint": "^1.75.0",
     "terser": "^5.51.2",
     "typescript": "~6.0.2",

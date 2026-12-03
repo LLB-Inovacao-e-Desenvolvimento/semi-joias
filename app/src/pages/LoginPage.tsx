@@ -179,8 +179,13 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-[11px] text-stone-mid">
-            Não tem conta? <a href="/register" className="text-gold hover:underline font-medium ml-1">Criar conta</a>
+          <p className="mt-4 text-center text-[11px] text-stone-mid">
+            Não tem conta?{' '}
+            <a href="/register" className="text-gold hover:underline font-medium ml-1">Criar conta</a>
+          </p>
+          <p className="mt-2 text-center text-[11px] text-stone-mid">
+            Esqueceu a senha?{' '}
+            <a href="/forgot-password" className="text-gold hover:underline font-medium ml-1">Redefinir senha</a>
           </p>
 
           <p className="mt-3 text-center text-[11px] text-stone-soft">

@@ -46,8 +46,11 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at', { mode: 'string', withTimezone: true }).notNull(),
   updatedAt: timestamp('updated_at', { mode: 'string', withTimezone: true }).notNull(),
   lastLoginAt: timestamp('last_login_at', { mode: 'string', withTimezone: true }),
+  passwordResetToken: text('password_reset_token'),
+  passwordResetExpires: timestamp('password_reset_expires', { mode: 'string', withTimezone: true }),
 }, (t) => [
   index('users_email_idx').on(t.email),
+  index('users_password_reset_token_idx').on(t.passwordResetToken),
 ])
 
 /**
