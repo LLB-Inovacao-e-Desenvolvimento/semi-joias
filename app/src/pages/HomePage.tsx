@@ -2,7 +2,6 @@ import { Hero } from '@/components/home/Hero'
 import { CategoriesSection } from '@/components/home/CategoriesSection'
 import { FeaturedProducts } from '@/components/home/FeaturedProducts'
 import { RecentlyViewed } from '@/components/home/RecentlyViewed'
-import { TestimonialsSection } from '@/components/home/TestimonialsSection'
 import { BenefitsSection } from '@/components/home/BenefitsSection'
 import { AboutSection } from '@/components/home/AboutSection'
 import { Product3DSection } from '@/components/three/Product3DSection'
@@ -32,7 +31,6 @@ export default function HomePage() {
       <FeaturedProducts />
       <RecentlyViewed />
       <BenefitsSection />
-      <TestimonialsSection />
       <AboutSection />
     </>
   )

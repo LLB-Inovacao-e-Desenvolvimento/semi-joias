@@ -31,7 +31,7 @@ export interface SubcategoryConfig {
 
 export interface HomepageSection {
   id: string
-  type: 'hero' | 'banners' | 'categories' | 'products' | 'testimonials' | 'benefits' | 'social' | 'newsletter' | 'institutional'
+  type: 'hero' | 'banners' | 'categories' | 'products' | 'benefits' | 'social' | 'newsletter' | 'institutional'
   title: string
   enabled: boolean
   order: number
@@ -208,8 +208,7 @@ const DEFAULT_HOMEPAGE: HomepageConfig = {
     { id: 'bestsellers', type: 'products', title: 'Mais Vendidos', enabled: true, order: 3, config: { source: 'bestseller', limit: 8 } },
     { id: 'news', type: 'products', title: 'Novidades', enabled: true, order: 4, config: { source: 'new', limit: 8 } },
     { id: 'offers', type: 'products', title: 'Ofertas', enabled: true, order: 5, config: { source: 'promotion', limit: 8 } },
-    { id: 'testimonials', type: 'testimonials', title: 'O que dizem nossos clientes', enabled: true, order: 6, config: {} },
-    { id: 'benefits', type: 'benefits', title: 'Por que escolher a gente', enabled: true, order: 7, config: {} },
+    { id: 'benefits', type: 'benefits', title: 'Por que escolher a gente', enabled: true, order: 6, config: {} },
     { id: 'social', type: 'social', title: 'Siga-nos', enabled: true, order: 8, config: {} },
     { id: 'newsletter', type: 'newsletter', title: 'Receba novidades', enabled: true, order: 9, config: {} },
     { id: 'institutional', type: 'institutional', title: 'Sobre a Loja', enabled: true, order: 10, config: {} }

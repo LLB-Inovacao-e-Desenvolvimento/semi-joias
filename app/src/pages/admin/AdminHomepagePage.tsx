@@ -19,7 +19,6 @@ const SECTION_TYPES = [
   { value: 'banners', label: 'Banners', icon: Image },
   { value: 'categories', label: 'Categorias', icon: Columns },
   { value: 'products', label: 'Produtos', icon: Package },
-  { value: 'testimonials', label: 'Depoimentos', icon: MessageSquare },
   { value: 'benefits', label: 'Benefícios', icon: Shield },
   { value: 'social', label: 'Redes Sociais', icon: Heart },
   { value: 'newsletter', label: 'Newsletter', icon: Mail },
