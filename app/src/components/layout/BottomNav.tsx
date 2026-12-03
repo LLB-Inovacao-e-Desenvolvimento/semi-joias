@@ -12,7 +12,7 @@ export function BottomNav() {
     { to: '/contato', label: 'Contato', icon: Mail },
   ]
 
-  const isActive = (to: string, exact: boolean) =>
+  const isActive = (to: string, exact?: boolean) =>
     exact ? location.pathname === to : location.pathname.startsWith(to)
 
   return (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Heart, LogIn, LogOut, Menu, Moon, Search, ShoppingBag, Sun } from 'lucide-react'
 import { NAV_LINKS } from '@/config/navigation'
