@@ -8,7 +8,9 @@ import { useFavoritesStore } from '@/stores/favorites'
 import { useToastStore } from '@/stores/toast'
 import { formatPrice } from '@/utils/format'
 import { srcSetFor } from '@/data/images'
+import { getProductImageFocus } from '@/lib/image-focus'
 import { Badge } from '../ui/Badge'
+import { FramedImage } from '../ui/FramedImage'
 import { cn } from '@/utils/cn'
 
 export function QuickView() {
@@ -72,16 +74,17 @@ export function QuickView() {
               <X className="h-4 w-4" strokeWidth={1.75} />
             </button>
 
-            <div className="relative overflow-hidden rounded-2xl">
-              <img
+            <div className="product-media-surface relative aspect-[4/5] overflow-hidden rounded-2xl">
+              <FramedImage
                 src={product.thumbnail}
                 alt={product.name}
+                focus={getProductImageFocus(product)}
+                blend
                 srcSet={srcSetFor(product.thumbnail)}
                 sizes="(min-width: 768px) 45vw, 90vw"
-                className="aspect-square w-full object-contain"
               />
               {product.badge && (
-                <div className="absolute top-3 left-3">
+                <div className="pointer-events-none absolute top-3 left-3">
                   <Badge badge={product.badge} />
                 </div>
               )}

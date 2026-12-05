@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react'
 import type { Product } from '@/types'
-import { ProductCardShopee } from './ProductCardShopee'
+import { ProductCard } from './ProductCard'
 import { GridSkeleton } from '../ui/Skeleton'
 import { cn } from '@/utils/cn'
 
@@ -12,27 +12,27 @@ interface ProductGridShopeeProps {
   showScrollHint?: boolean
 }
 
+function EmptyGrid({ emptyMessage }: { emptyMessage?: string }) {
+  return (
+    <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl border hairline p-10 text-center">
+      <p className="font-display text-xl text-noir dark:text-ivory">
+        {emptyMessage ?? 'Não encontramos produtos para sua busca.'}
+      </p>
+      <p className="text-sm text-stone-mid">Tente ajustar os filtros ou buscar por outra palavra.</p>
+    </div>
+  )
+}
+
 export function ProductGridShopee({
   products,
   loading,
   emptyMessage,
   sectionTitle,
-  showScrollHint = true,
 }: ProductGridShopeeProps) {
   const reduce = useReducedMotion()
 
   if (loading) return <GridSkeleton count={8} variant="shopee" />
-
-  if (products.length === 0) {
-    return (
-      <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl border hairline p-10 text-center">
-        <p className="font-display text-xl text-noir dark:text-ivory">
-          {emptyMessage ?? 'Não encontramos produtos para sua busca.'}
-        </p>
-        <p className="text-sm text-stone-mid">Tente ajustar os filtros ou buscar por outra palavra.</p>
-      </div>
-    )
-  }
+  if (products.length === 0) return <EmptyGrid emptyMessage={emptyMessage} />
 
   return (
     <section className="w-full" aria-labelledby={sectionTitle ? `section-${sectionTitle}` : undefined}>
@@ -42,7 +42,7 @@ export function ProductGridShopee({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           id={`section-${sectionTitle}`}
-          className="mb-6 font-display text-2xl font-semibold text-noir dark:text-ivory flex items-center justify-between"
+          className="mb-6 flex items-center justify-between font-display text-2xl font-semibold text-noir dark:text-ivory"
         >
           {sectionTitle}
         </motion.h2>
@@ -51,7 +51,6 @@ export function ProductGridShopee({
       <div className="relative">
         <div
           className={cn(
-            'px-4 sm:px-0',
             'grid grid-cols-2 gap-3',
             'sm:grid-cols-3 sm:gap-4',
             'lg:grid-cols-4 lg:gap-6',
@@ -61,65 +60,12 @@ export function ProductGridShopee({
           aria-label={sectionTitle ? `Produtos: ${sectionTitle}` : 'Lista de produtos'}
         >
           {products.map((product, index) => (
-            <motion.article
-              key={product.id}
-              initial={reduce ? false : { opacity: 0, y: 24, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.5, delay: (index % 10) * 0.05, ease: [0.16, 1, 0.3, 1] }}
-              viewport={{ once: true, amount: 0.1 }}
-              role="listitem"
-            >
-              <ProductCardShopee product={product} index={index} />
-            </motion.article>
+            <div key={product.id} role="listitem" className="min-w-0">
+              <ProductCard product={product} index={index} compact entrance="mount" />
+            </div>
           ))}
         </div>
       </div>
     </section>
-  )
-}
-
-export function ProductGridShopeeDesktop({
-  products,
-  loading,
-  emptyMessage,
-}: {
-  products: Product[]
-  loading?: boolean
-  emptyMessage?: string
-}) {
-  const reduce = useReducedMotion()
-
-  if (loading) return <GridSkeleton count={12} variant="shopee" />
-
-  if (products.length === 0) {
-    return (
-      <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-2xl border hairline p-10 text-center">
-        <p className="font-display text-xl text-noir dark:text-ivory">
-          {emptyMessage ?? 'Não encontramos produtos para sua busca.'}
-        </p>
-        <p className="text-sm text-stone-mid">Tente ajustar os filtros ou buscar por outra palavra.</p>
-      </div>
-    )
-  }
-
-  return (
-    <div
-      className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5 xl:gap-5"
-      role="list"
-      aria-label="Produtos"
-    >
-      {products.map((product, index) => (
-        <motion.article
-          key={product.id}
-          initial={reduce ? false : { opacity: 0, y: 24, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.5, delay: (index % 12) * 0.04, ease: [0.16, 1, 0.3, 1] }}
-          viewport={{ once: true, amount: 0.1 }}
-          role="listitem"
-        >
-          <ProductCardShopee product={product} index={index} compact />
-        </motion.article>
-      ))}
-    </div>
   )
 }

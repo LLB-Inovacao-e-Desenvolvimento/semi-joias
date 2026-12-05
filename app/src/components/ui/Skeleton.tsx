@@ -3,11 +3,11 @@ import { cn } from '@/utils/cn'
 export function ProductSkeleton({ className }: { className?: string }) {
   return (
     <div className={cn("card-lux overflow-hidden", className)}>
-      <div className="aspect-square w-full animate-pulse bg-ivory-2 dark:bg-noir-3" />
-      <div className="space-y-3 p-5">
-        <div className="h-3 w-1/3 animate-pulse rounded-full bg-ivory-2 dark:bg-noir-3" />
-        <div className="h-5 w-3/4 animate-pulse rounded-full bg-ivory-2 dark:bg-noir-3" />
-        <div className="h-4 w-1/2 animate-pulse rounded-full bg-ivory-2 dark:bg-noir-3" />
+      <div className="aspect-[4/5] w-full animate-pulse bg-ivory-2 dark:bg-noir-3" />
+      <div className="space-y-2.5 p-3">
+        <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-ivory-2 dark:bg-noir-3" />
+        <div className="h-4 w-3/4 animate-pulse rounded-full bg-ivory-2 dark:bg-noir-3" />
+        <div className="h-3 w-1/2 animate-pulse rounded-full bg-ivory-2 dark:bg-noir-3" />
       </div>
     </div>
   )
@@ -16,9 +16,9 @@ export function ProductSkeleton({ className }: { className?: string }) {
 export function GridSkeleton({ count = 8, variant }: { count?: number; variant?: 'default' | 'shopee' }) {
   if (variant === 'shopee') {
     return (
-      <div className="overflow-x-auto snap-x snap-mandatory pb-4 grid grid-cols-[repeat(2,280px)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))] sm:gap-5 lg:grid-cols-[repeat(4,minmax(0,1fr))] lg:gap-6 xl:grid-cols-[repeat(5,minmax(0,1fr))] xl:gap-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5 xl:grid-cols-5 xl:gap-5">
         {Array.from({ length: count }).map((_, i) => (
-          <ProductSkeleton key={i} className="snap-center min-w-[280px] sm:min-w-0" />
+          <ProductSkeleton key={i} />
         ))}
       </div>
     )

@@ -42,12 +42,27 @@ export function toPublicProduct(row: ProductRow, images: string[]) {
     color: row.color || undefined,
     size: row.size || undefined,
     weight: row.weight || undefined,
-    details: row.details ? JSON.parse(row.details) : undefined,
-    kit: row.kit ? JSON.parse(row.kit) : undefined,
+    details: parseJsonColumn(row.details),
+    kit: parseJsonColumn(row.kit),
     active: row.active,
     isCustom: row.isCustom || false,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+  }
+}
+
+/**
+ * `details`/`kit` sao colunas de texto JSON. Produtos antigos podem ter um
+ * valor invalido (edicao manual, migracao interrompida). Um `JSON.parse` sem
+ * guarda derrubaria a serializacao do catalogo INTEIRO por causa de uma linha.
+ * Aqui o valor invalido vira `undefined` e o produto segue sem os detalhes.
+ */
+function parseJsonColumn(value: string | null | undefined): unknown | undefined {
+  if (!value) return undefined
+  try {
+    return JSON.parse(value) as unknown
+  } catch {
+    return undefined
   }
 }
 

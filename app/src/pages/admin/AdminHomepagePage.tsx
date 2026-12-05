@@ -2,9 +2,9 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  Plus, Edit, Trash2, Save, X, Image, Eye, GripVertical,
-  LayoutGrid, LayoutList, Columns, Type, Star, MessageSquare,
-  Mail, Bell, Building2, Heart, Shield,
+  Plus, Edit, Trash2, Save, X, Image, GripVertical,
+  LayoutGrid, Columns, Star, MessageSquare,
+  Mail, Building2, Heart, Shield,
   Package, CheckCircle, AlertCircle
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'
@@ -47,19 +47,12 @@ export function AdminHomepagePage() {
   const [editingSection, setEditingSection] = useState<SectionFormData | null>(null)
   const [editingBanner, setEditingBanner] = useState<typeof homepage.banners[0] | null>(null)
   const [msg, setMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-  const [hero3DEnabled, setHero3DEnabled] = useState(homepage.hero.enable3D)
   const [saving, setSaving] = useState(false)
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setMsg({ type, text })
     setTimeout(() => setMsg(null), 3000)
-  }
-
-  const handleHero3DToggle = (enabled: boolean) => {
-    setHero3DEnabled(enabled)
-    updateHomepage({ hero: { ...homepage.hero, enable3D: enabled } })
-    showToast('success', `Animação 3D ${enabled ? 'ativada' : 'desativada'}`)
   }
 
   /**
@@ -259,13 +252,6 @@ export function AdminHomepagePage() {
                 <input type="file" accept="image/*" hidden onChange={handleHeroImageUpload} />
               </label>
             </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={hero3DEnabled} onChange={e => handleHero3DToggle(e.target.checked)} className="rounded border-gold/30" />
-              <span className="text-sm text-noir dark:text-ivory">Ativar Animação 3D no Hero (anel giratório)</span>
-            </label>
-            {hero3DEnabled && <Badge variant="gold" size="sm">3D Ativo</Badge>}
           </div>
         </div>
       </motion.section>

@@ -28,12 +28,13 @@ import { STORE } from '@/config/store'
 import { formatPrice, formatInstallment } from '@/utils/format'
 import { buildWhatsAppShare, openWhatsApp } from '@/utils/whatsapp'
 import { Badge } from '@/components/ui/Badge'
+import { FramedImage } from '@/components/ui/FramedImage'
 import { ProductGrid } from '@/components/product/ProductGrid'
-import { Product3DSection } from '@/components/three/Product3DSection'
 import { ReviewsSection } from '@/components/product/ReviewsSection'
 import { Stars } from '@/components/ui/Stars'
 import { cn } from '@/utils/cn'
 import { isPlaceholderValue } from '@/utils/placeholder'
+import { getProductImageFocus } from '@/lib/image-focus'
 
 function SpecRow({ label, value }: { label: string; value?: string }) {
   if (!value || isPlaceholderValue(value)) return null
@@ -86,7 +87,6 @@ export function ProductPage() {
   const [activeImage, setActiveImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
   const [zoom, setZoom] = useState(false)
-  const [view3d, setView3d] = useState(false)
   const [sizeGuide, setSizeGuide] = useState(false)
   const [notifyEmail, setNotifyEmail] = useState('')
   const addItem = useCartStore((s) => s.addItem)
@@ -139,6 +139,7 @@ export function ProductPage() {
 
   const isFavorite = favorites.has(product.id)
   const { avg, count } = averageFor(product.id)
+  const imageFocus = getProductImageFocus(product)
 
   const notifyMe = () => {
     const email = notifyEmail.trim()
@@ -216,71 +217,35 @@ export function ProductPage() {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           className="lg:w-full lg:max-w-[380px] lg:justify-self-center"
         >
-          <div className="mb-4 flex items-center justify-between">
+          <div className="product-media-surface relative overflow-hidden rounded-3xl border hairline">
             <div
-              role="group"
-              aria-label="Modo de visualização"
-              className="flex items-center gap-1 rounded-full border hairline p-1"
+              className={cn('aspect-[4/5]', zoom ? 'cursor-zoom-out' : 'cursor-zoom-in')}
+              onClick={() => setZoom((v) => !v)}
             >
-              <button
-                type="button"
-                onClick={() => setView3d(false)}
-                aria-pressed={!view3d}
-                className={cn(
-                  'rounded-full px-4 py-1.5 text-xs font-medium transition-colors',
-                  !view3d
-                    ? 'bg-gold text-noir'
-                    : 'text-stone-mid hover:text-gold dark:text-stone-soft',
-                )}
-              >
-                Foto
-              </button>
-              <button
-                type="button"
-                onClick={() => setView3d(true)}
-                aria-pressed={view3d}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors',
-                  view3d
-                    ? 'bg-gold text-noir'
-                    : 'text-stone-mid hover:text-gold dark:text-stone-soft',
-                )}
-              >
-                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                3D
-              </button>
+              <FramedImage
+                src={product.images[activeImage] ?? product.thumbnail}
+                alt={product.name}
+                focus={activeImage === 0 ? imageFocus : undefined}
+                blend
+                priority
+                sizes="(min-width: 1024px) 380px, 100vw"
+                imgClassName={cn('transition-transform duration-500', zoom && 'scale-150')}
+              />
             </div>
-          </div>
-
-          <div className="relative overflow-hidden rounded-3xl border hairline">
-            <img
-              src={product.images[activeImage] ?? product.thumbnail}
-              alt={product.name}
-              fetchPriority="high"
-              className={cn(
-                'aspect-[4/5] w-full object-contain transition-transform duration-500',
-                zoom && !view3d && 'cursor-zoom-out scale-150',
-              )}
-              onClick={() => !view3d && setZoom((v) => !v)}
-            />
-            {view3d && <Product3DSection product={product} />}
-            {!view3d && product.badge && (
-              <div className="absolute top-4 left-4">
+            {product.badge && (
+              <div className="pointer-events-none absolute top-4 left-4">
                 <Badge badge={product.badge} />
               </div>
             )}
             <button
               type="button"
               onClick={() => setZoom((v) => !v)}
-              className={cn(
-                'absolute right-4 bottom-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-noir backdrop-blur transition-all hover:bg-gold hover:text-noir dark:bg-noir-3/85 dark:text-ivory',
-                view3d && 'hidden',
-              )}
+              className="absolute right-4 bottom-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/85 text-noir backdrop-blur transition-all hover:bg-gold hover:text-noir dark:bg-noir-3/85 dark:text-ivory"
               aria-label={zoom ? 'Sair do zoom' : 'Ampliar imagem'}
             >
               <Maximize2 className="h-4 w-4" strokeWidth={1.75} />
             </button>
-            {product.images.length > 1 && !view3d && (
+            {product.images.length > 1 && (
               <>
                 <button
                   type="button"
@@ -304,7 +269,7 @@ export function ProductPage() {
             )}
           </div>
 
-          {product.images.length > 1 && !view3d && (
+          {product.images.length > 1 && (
             <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
               {product.images.map((img, i) => (
                 <button
@@ -312,7 +277,7 @@ export function ProductPage() {
                   type="button"
                   onClick={() => setActiveImage(i)}
                   className={cn(
-                    'h-16 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition-all duration-300',
+                    'h-16 w-12 shrink-0 overflow-hidden rounded-xl border-2 bg-white/50 transition-all duration-300 dark:bg-noir-3/50',
                     i === activeImage ? 'border-gold' : 'border-transparent opacity-60 hover:opacity-100',
                   )}
                   aria-label={`Ver imagem ${i + 1}`}

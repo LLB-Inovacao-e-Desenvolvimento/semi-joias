@@ -46,6 +46,23 @@ export interface JewelryDetails {
   size?: string
 }
 
+/**
+ * Enquadramento da foto principal (pan/zoom) persistido junto ao produto.
+ * O armazenamento reaproveita o JSON `details` (sem mudar o schema), por isso
+ * o tipo aparece tanto no topo do produto quanto dentro de `details`. O
+ * contrato e a normalizacao ficam em `src/lib/image-focus.ts`.
+ */
+export interface ImageFocus {
+  x: number
+  y: number
+  zoom: number
+}
+
+export type ProductDetails = JewelryDetails &
+  PerfumeDetails & {
+    imageFocus?: ImageFocus
+  }
+
 export interface Product {
   id: string
   name: string
@@ -74,7 +91,9 @@ export interface Product {
   promotion: boolean
   badge?: Badge
   kit?: KitInfo
-  details?: JewelryDetails & PerfumeDetails
+  details?: ProductDetails
+  /** Campo promovido (compatibilidade futura); a fonte atual e `details.imageFocus`. */
+  imageFocus?: ImageFocus
   active?: boolean
   isCustom?: boolean
   createdAt: string

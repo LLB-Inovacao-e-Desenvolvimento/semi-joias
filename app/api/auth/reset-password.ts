@@ -1,10 +1,11 @@
-import { eq, and, isNull, lt } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb } from '../../server/db/index.js'
 import { users } from '../../src/db/schema.js'
 import { hashPassword, validatePasswordPolicy } from '../../server/auth/password.js'
 import { revokeAllSessionsForUser } from '../../server/auth/session.js'
-import { readJson, parseBody, badRequest, jsonError, jsonOk } from '../../server/auth/body.js'
+import { readJson, parseBody, badRequest } from '../../server/auth/body.js'
+import { jsonError, jsonOk } from '../../server/auth/guard.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -66,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
       passwordHash,
       passwordResetToken: null,
       passwordResetExpires: null,
-      updatedAt: now,
+      updatedAt: now.toISOString(),
     })
     .where(eq(users.id, record.id))
 

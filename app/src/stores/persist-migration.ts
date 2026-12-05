@@ -56,7 +56,22 @@ export function sanitizePersistedState(persisted: unknown): Record<string, unkno
     safe.users = safe.users.map(stripUserSecrets)
   }
 
+  // A visualizacao 3D foi removida do produto. Payloads antigos do painel
+  // ainda trazem `homepage.hero.enable3D`; descartamos na hidratacao para que
+  // nao sobre nenhum residuo da funcionalidade no estado do cliente.
+  safe.homepage = stripRemoved3DFlags(safe.homepage)
+
   return safe
+}
+
+function stripRemoved3DFlags(homepage: unknown): unknown {
+  if (!homepage || typeof homepage !== 'object' || Array.isArray(homepage)) return homepage
+  const config = homepage as Record<string, unknown>
+  const hero = config.hero
+  if (!hero || typeof hero !== 'object' || Array.isArray(hero)) return config
+  const cleanHero = { ...(hero as Record<string, unknown>) }
+  delete cleanHero.enable3D
+  return { ...config, hero: cleanHero }
 }
 
 function stripUserSecrets(entry: unknown): unknown {

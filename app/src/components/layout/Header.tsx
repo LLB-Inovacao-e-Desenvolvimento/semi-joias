@@ -39,7 +39,7 @@ export function Header({ className }: { className?: string }) {
               className="group flex items-center gap-2"
               aria-label={`${storeConfig.name || STORE.name} — Início`}
             >
-              {storeConfig.logo || STORE.logo && (
+              {(storeConfig.logo || STORE.logo) && (
                 <img
                   src={storeConfig.logo || STORE.logo}
                   alt={storeConfig.name || STORE.name}

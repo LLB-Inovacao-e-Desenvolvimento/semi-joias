@@ -1,6 +1,6 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
-import { Eye, Heart, RotateCcw, ShoppingBag } from 'lucide-react'
+import { Eye, Heart, ShoppingBag, Star } from 'lucide-react'
 import type { Product } from '@/types'
 import { useCartStore } from '@/stores/cart'
 import { useFavoritesStore } from '@/stores/favorites'
@@ -9,12 +9,35 @@ import { useReviewsStore } from '@/stores/reviews'
 import { useToastStore } from '@/stores/toast'
 import { formatPrice } from '@/utils/format'
 import { srcSetFor } from '@/data/images'
+import { getProductImageFocus } from '@/lib/image-focus'
 import { Badge } from '../ui/Badge'
-import { Stars } from '../ui/Stars'
+import { FramedImage } from '../ui/FramedImage'
 import { cn } from '@/utils/cn'
 
-export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
-  const navigate = useNavigate()
+interface ProductCardProps {
+  product: Product
+  index?: number
+  /** Variante menor usada nas grades densas (catalogo/desktop). */
+  compact?: boolean
+  /**
+   * `view`: anima ao entrar na viewport (grades com scroll).
+   * `mount`: anima na montagem (grades que ja controlam a animacao).
+   */
+  entrance?: 'view' | 'mount'
+}
+
+const EASE = [0.16, 1, 0.3, 1] as const
+
+/**
+ * Card unico da vitrine.
+ *
+ * A altura e previsivel porque o artigo e uma coluna flex de altura cheia
+ * (grade estica), a midia tem aspect-ratio fixo 4/5 e nome/descricao usam
+ * line-clamp com altura minima reservada. O preco fica no rodape com
+ * `mt-auto`, entao todos os cards da mesma linha alinham botoes e valores
+ * mesmo quando a descricao e curta.
+ */
+export function ProductCard({ product, index = 0, compact = false, entrance = 'view' }: ProductCardProps) {
   const addItem = useCartStore((s) => s.addItem)
   const favorites = useFavoritesStore()
   const openQuickView = useQuickViewStore((s) => s.open)
@@ -25,6 +48,11 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
 
   const isFavorite = favorites.has(product.id)
   const hasSecondImage = product.images.length > 1
+  const focus = getProductImageFocus(product)
+  const discount =
+    product.discount && product.compareAtPrice && product.compareAtPrice > product.price
+      ? product.discount
+      : null
 
   const onAdd = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -50,77 +78,77 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
     openQuickView(product)
   }
 
-  const onView3D = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    navigate(`/?view3d=${product.id}`)
-  }
+  const motionProps =
+    entrance === 'mount'
+      ? {
+          initial: reduce ? false : { opacity: 0, y: 18 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.5, delay: (index % 10) * 0.04, ease: EASE },
+        }
+      : {
+          initial: reduce ? false : { opacity: 0, y: 26 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, amount: 0.15 },
+          transition: { duration: 0.55, delay: (index % 4) * 0.05, ease: EASE },
+        }
 
   return (
     <motion.article
-      initial={reduce ? false : { opacity: 0, y: 32 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.6, delay: (index % 4) * 0.06, ease: [0.16, 1, 0.3, 1] }}
-      className="group relative cursor-pointer overflow-hidden rounded-2xl border hairline bg-white/70 shadow-[0_2px_20px_rgba(13,13,13,0.05)] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-[0_16px_50px_rgba(13,13,13,0.12)] dark:bg-noir-2/70 dark:hover:shadow-[0_16px_50px_rgba(0,0,0,0.55)]"
+      {...motionProps}
+      className={cn(
+        'group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border hairline',
+        'bg-white/70 shadow-[0_2px_18px_rgba(13,13,13,0.05)]',
+        'transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]',
+        'hover:-translate-y-1 hover:border-gold/40 hover:shadow-[0_14px_44px_rgba(13,13,13,0.12)]',
+        'dark:bg-noir-2/70 dark:hover:shadow-[0_14px_44px_rgba(0,0,0,0.5)]',
+      )}
     >
-      <div className="relative aspect-[4/5] overflow-hidden">
-        <button
-          type="button"
-          onClick={onView3D}
-          aria-label={`Ver ${product.name} em 3D na página inicial`}
-          className="absolute inset-0 z-[1] cursor-pointer"
+      <div className="relative aspect-[4/5] shrink-0 overflow-hidden">
+        <Link
+          to={`/produto/${product.slug}`}
+          className="absolute inset-0 z-[1] block"
+          aria-label={`Ver detalhes de ${product.name}`}
         >
-          <img
+          <FramedImage
             src={product.thumbnail}
             alt={product.name}
-            loading="lazy"
+            secondarySrc={hasSecondImage ? product.images[1] : undefined}
+            focus={focus}
+            blend
             srcSet={srcSetFor(product.thumbnail)}
-            sizes="(min-width: 1024px) 250px, (min-width: 640px) 30vw, 45vw"
-            className={cn(
-              'h-full w-full object-contain transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.06]',
-              hasSecondImage && 'group-hover:opacity-0',
-            )}
+            sizes={
+              compact
+                ? '(min-width: 1280px) 220px, (min-width: 1024px) 240px, (min-width: 640px) 160px, 45vw'
+                : '(min-width: 1024px) 250px, (min-width: 640px) 30vw, 45vw'
+            }
+            imgClassName={compact ? 'p-1' : 'p-1.5'}
           />
-          {hasSecondImage && (
-            <img
-              src={product.images[1]}
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-contain opacity-0 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-[1.06] group-hover:opacity-100"
-            />
-          )}
-        </button>
-
-        <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center opacity-90 transition-all duration-300 group-hover:opacity-100">
-          <span className="flex items-center gap-1.5 rounded-full border border-gold/50 bg-noir/75 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-ivory backdrop-blur transition-transform duration-300 group-hover:scale-105 dark:bg-noir-3/90">
-            <RotateCcw className="h-3 w-3 text-gold" strokeWidth={2} />
-            Ver em 3D
-          </span>
-        </div>
+        </Link>
 
         {product.badge && (
-          <div className="absolute top-3 left-3">
-            <Badge badge={product.badge} />
+          <div className="pointer-events-none absolute top-2.5 left-2.5 z-[3]">
+            <Badge badge={product.badge} size={compact ? 'xs' : 'sm'} />
           </div>
         )}
 
         {product.stock <= 0 && (
-          <div className="absolute inset-0 flex items-center justify-center bg-noir/60 backdrop-blur-[2px]">
-            <span className="rounded-full border border-gold/50 px-4 py-1.5 text-xs tracking-widest text-gold uppercase">
+          <div className="pointer-events-none absolute inset-0 z-[2] flex items-center justify-center bg-noir/55 backdrop-blur-[1px]">
+            <span className="rounded-full border border-gold/50 bg-noir/40 px-3 py-1 text-[10px] tracking-widest text-gold uppercase">
               Indisponível
             </span>
           </div>
         )}
 
-        <div className="absolute top-3 right-3 z-[2] flex flex-col gap-2">
+        <div className="absolute top-2.5 right-2.5 z-[3] flex flex-col gap-1.5">
           <button
             type="button"
             onClick={onFavorite}
             aria-label={isFavorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
             aria-pressed={isFavorite}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-noir shadow-sm backdrop-blur transition-all duration-300 hover:scale-110 active:scale-95 dark:bg-noir-3/85 dark:text-ivory"
+            className={cn(
+              'flex items-center justify-center rounded-full bg-white/85 text-noir shadow-sm backdrop-blur transition-all duration-300 hover:scale-110 active:scale-95 dark:bg-noir-3/85 dark:text-ivory',
+              compact ? 'h-7 w-7' : 'h-8 w-8',
+            )}
           >
             <motion.span
               key={String(isFavorite)}
@@ -138,13 +166,21 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
             type="button"
             onClick={onQuickView}
             aria-label="Visualização rápida"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-noir shadow-sm backdrop-blur transition-all duration-300 hover:scale-110 active:scale-95 dark:bg-noir-3/85 dark:text-ivory"
+            className={cn(
+              'flex items-center justify-center rounded-full bg-white/85 text-noir shadow-sm backdrop-blur transition-all duration-300 hover:scale-110 active:scale-95 dark:bg-noir-3/85 dark:text-ivory',
+              compact ? 'h-7 w-7' : 'h-8 w-8',
+            )}
           >
             <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="absolute inset-x-3 bottom-3 z-[2] translate-y-0 opacity-100 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] md:translate-y-12 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100">
+        <div
+          className={cn(
+            'absolute inset-x-2.5 bottom-2.5 z-[3] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]',
+            'translate-y-0 opacity-100 md:translate-y-12 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100',
+          )}
+        >
           <button
             type="button"
             onClick={onAdd}
@@ -157,30 +193,71 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
         </div>
       </div>
 
-      <div className="p-3">
-        <p className="text-[9px] font-medium tracking-[0.18em] text-stone-mid uppercase dark:text-stone-soft">
+      <div className={cn('flex flex-1 flex-col', compact ? 'p-2.5' : 'p-3')}>
+        <p
+          className={cn(
+            'line-clamp-1 text-[9px] font-medium tracking-[0.18em] text-stone-mid uppercase dark:text-stone-soft',
+            compact && 'text-[8px]',
+          )}
+        >
           {product.subcategory}
         </p>
+
         <Link
           to={`/produto/${product.slug}`}
-          className="mt-1 block font-display text-sm font-medium text-noir transition-colors hover:text-gold dark:text-ivory"
+          className={cn(
+            'mt-1 line-clamp-2 min-h-[2.5rem] font-display text-sm leading-snug font-medium text-noir transition-colors hover:text-gold dark:text-ivory',
+            compact && 'min-h-[2.35rem] text-[13px]',
+          )}
         >
           {product.name}
         </Link>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-mid dark:text-stone-soft">
+
+        <p
+          className={cn(
+            'mt-1 line-clamp-2 min-h-[2.5rem] text-xs leading-relaxed text-stone-mid dark:text-stone-soft',
+            compact && 'min-h-[2.25rem] text-[11px]',
+          )}
+        >
           {product.shortDescription}
         </p>
-        {count > 0 && (
-          <div className="mt-1 flex items-center gap-1.5">
-            <Stars value={avg} starClass="h-3 w-3" />
-            <span className="text-[10px] text-stone-mid">({count})</span>
-          </div>
-        )}
-        <div className="mt-1.5 flex items-baseline gap-2">
-          <span className="text-sm font-semibold text-gold">{formatPrice(product.price)}</span>
+
+        <div className="mt-1.5 flex min-h-[1.1rem] items-center gap-1.5">
+          {(count > 0 || product.bestSeller) && (
+            <>
+              <Star
+                className={cn('h-3 w-3 fill-gold text-gold', compact && 'h-2.5 w-2.5')}
+                strokeWidth={1.75}
+              />
+              <span className={cn('text-[10px] text-stone-mid', compact && 'text-[9px]')}>
+                {count > 0 ? `${avg.toFixed(1)} (${count})` : 'Mais vendido'}
+              </span>
+            </>
+          )}
+        </div>
+
+        <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-2">
+          <span className={cn('text-sm font-semibold text-gold', compact && 'text-[13px]')}>
+            {formatPrice(product.price)}
+          </span>
           {product.compareAtPrice && product.compareAtPrice > product.price && (
-            <span className="text-[10px] text-stone-mid line-through dark:text-stone-soft">
+            <span
+              className={cn(
+                'text-[10px] text-stone-mid line-through dark:text-stone-soft',
+                compact && 'text-[9px]',
+              )}
+            >
               {formatPrice(product.compareAtPrice)}
+            </span>
+          )}
+          {discount && (
+            <span
+              className={cn(
+                'flex h-5 items-center justify-center rounded-full bg-red-500/10 px-1.5 text-[9px] font-bold text-red-600 dark:text-red-400',
+                compact && 'h-4 px-1 text-[8px]',
+              )}
+            >
+              -{discount}%
             </span>
           )}
         </div>

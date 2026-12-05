@@ -45,7 +45,6 @@ export interface HomepageConfig {
     ctaPrimary: { text: string; link: string }
     ctaSecondary: { text: string; link: string }
     image: string
-    enable3D: boolean
   }
   sections: HomepageSection[]
   banners: Array<{ id: string; image: string; link: string; alt: string; enabled: boolean; order: number }>
@@ -200,7 +199,6 @@ const DEFAULT_HOMEPAGE: HomepageConfig = {
     ctaPrimary: { text: 'Explorar Coleção', link: '/catalogo' },
     ctaSecondary: { text: 'Ver Novidades', link: '/novidades' },
     image: '',
-    enable3D: true
   },
   sections: [
     { id: 'categories', type: 'categories', title: 'Nossas Categorias', enabled: true, order: 1, config: { layout: 'grid-3' } },

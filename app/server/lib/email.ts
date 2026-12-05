@@ -1,5 +1,4 @@
 import { createTransport, type SendMailOptions } from 'nodemailer'
-import { getServerEnv } from '../env.js'
 
 /**
  * Envio de email de transacao (reset de senha, boas-vindas, etc).
@@ -12,7 +11,6 @@ import { getServerEnv } from '../env.js'
  * tem SMTP configurado ainda.
  */
 export async function sendEmail(options: SendMailOptions): Promise<void> {
-  const env = getServerEnv()
   const host = process.env.SMTP_HOST
   const port = Number(process.env.SMTP_PORT || 587)
   const user = process.env.SMTP_USER

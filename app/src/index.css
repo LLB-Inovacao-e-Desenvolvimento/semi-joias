@@ -140,6 +140,54 @@
     @apply w-full rounded-xl border border-gold/15 bg-white/80 px-4 py-3 text-base text-noir placeholder:text-stone-mid sm:text-sm dark:bg-noir-3/80 dark:border-gold/10 dark:text-ivory focus:border-gold focus:outline-none;
   }
 
+  /*
+   * Integracao foto <-> fundo dos cards.
+   *
+   * - `product-media-surface` da uma base quente/fria coerente com o tema.
+   * - `product-media-glow` e uma copia desfocada da propria foto nas sobras
+   *   do object-contain. Nao altera a foto nitida (nenhum filtro nela).
+   * - `product-media-fade` dissolve o brilho nas extremidades.
+   * - `product-media-feather` suaviza apenas o contorno do retangulo da foto.
+   */
+  .product-media-surface {
+    @apply bg-gradient-to-br from-ivory-2/80 via-white/55 to-ivory-3/70 dark:from-noir-3 dark:via-noir-2 dark:to-noir;
+  }
+
+  .product-media-glow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(28px);
+    transform: scale(1.18);
+    opacity: 0.4;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, rgba(0, 0, 0, 0.55) 46%, transparent 78%);
+    mask-image: radial-gradient(ellipse at center, #000 0%, rgba(0, 0, 0, 0.55) 46%, transparent 78%);
+  }
+
+  .dark .product-media-glow {
+    opacity: 0.32;
+  }
+
+  .product-media-fade {
+    background:
+      radial-gradient(ellipse at center, transparent 30%, rgba(255, 255, 255, 0.4) 68%, rgba(255, 255, 255, 0.94) 100%),
+      linear-gradient(to top, rgba(255, 255, 255, 0.5) 0%, transparent 34%);
+  }
+
+  .dark .product-media-fade {
+    background:
+      radial-gradient(ellipse at center, transparent 28%, rgba(20, 20, 20, 0.5) 68%, rgba(20, 20, 20, 0.96) 100%),
+      linear-gradient(to top, rgba(20, 20, 20, 0.6) 0%, transparent 34%);
+  }
+
+  .product-media-feather {
+    -webkit-mask-image: radial-gradient(ellipse 94% 94% at center, #000 74%, transparent 100%);
+    mask-image: radial-gradient(ellipse 94% 94% at center, #000 74%, transparent 100%);
+  }
+
   .noise-overlay::after {
     content: '';
     position: fixed;

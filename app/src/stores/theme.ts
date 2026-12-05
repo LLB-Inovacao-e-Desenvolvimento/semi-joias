@@ -45,3 +45,16 @@ export const useThemeStore = create<ThemeState>()(
     },
   }),
 )
+
+/**
+ * Aplica o tema persistido antes da primeira renderizacao.
+ *
+ * `getInitialTheme` lia o `localStorage`, mas a classe `.dark` so era escrita
+ * dentro de `toggle`/`setTheme`. Ao recarregar, o visitante que escolheu o
+ * tema escuro via a loja clara ate tocar no botao de tema. Este efeito de
+ * modulo garante que a classe exista quando o CSS (inclusive os tratamentos
+ * `product-media-*` claro/escuro) e avaliado.
+ */
+if (typeof document !== 'undefined') {
+  document.documentElement.classList.toggle('dark', useThemeStore.getState().theme === 'dark')
+}

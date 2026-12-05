@@ -3,8 +3,9 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { ArrowDown, Sparkles, UserPlus } from 'lucide-react'
 import { STORE } from '@/config/store'
 import { useAppStore } from '@/stores/app'
+import { heroImg } from '@/data/images'
 import { Button } from '../ui/Button'
-import { GoldRing3D } from '../three/GoldRing3D'
+import { FramedImage } from '../ui/FramedImage'
 import { Link } from 'react-router-dom'
 import { cn } from '@/utils/cn'
 
@@ -12,6 +13,8 @@ export function Hero() {
   const ref = useRef<HTMLElement>(null)
   const reduce = useReducedMotion()
   const storeConfig = useAppStore((s) => s.storeConfig)
+  const heroConfig = useAppStore((s) => s.homepage.hero)
+  const heroImage = heroConfig.image || heroImg
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start start', 'end start'],
@@ -121,15 +124,22 @@ export function Hero() {
           initial={reduce ? false : { opacity: 0, scale: 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.2, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="relative hidden h-[360px] lg:block"
+          className="relative hidden h-[360px] overflow-hidden rounded-[2rem] border border-gold/15 lg:block"
         >
-          <GoldRing3D className="absolute inset-0" />
+          <FramedImage
+            src={heroImage}
+            alt="Joia em destaque da coleção"
+            blend
+            objectFit="cover"
+            priority
+            sizes="(min-width: 1024px) 420px, 100vw"
+          />
 
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 1.4, duration: 1 }}
-            className="absolute right-4 bottom-8 rounded-2xl border border-gold/25 bg-white/60 px-5 py-4 backdrop-blur-xl dark:bg-noir-2/60"
+            className="absolute right-4 bottom-8 rounded-2xl border border-gold/25 bg-white/70 px-5 py-4 backdrop-blur-xl dark:bg-noir-2/70"
           >
             <p className="text-[10px] tracking-[0.25em] text-gold uppercase">Assinatura da marca</p>
             <p className="mt-1 font-display text-lg text-noir dark:text-ivory">{storeConfig.slogan || STORE.slogan}</p>

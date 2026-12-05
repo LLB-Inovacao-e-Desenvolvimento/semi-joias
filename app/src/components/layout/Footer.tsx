@@ -20,7 +20,7 @@ export function Footer() {
       <div className="mx-auto max-w-[1400px] px-4 py-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="flex items-center gap-2">
-            {storeConfig.logo || STORE.logo && (
+            {(storeConfig.logo || STORE.logo) && (
               <img
                 src={storeConfig.logo || STORE.logo}
                 alt={storeConfig.name || STORE.name}

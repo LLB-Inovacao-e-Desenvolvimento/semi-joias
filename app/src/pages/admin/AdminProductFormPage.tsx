@@ -1,20 +1,29 @@
 // @ts-nocheck
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  Plus, X, Save, Upload, Trash2, Image, Eye, Loader2,
-  AlertCircle, CheckCircle, Tag, Package, Gem
+  Plus, Save, Upload, Trash2, Image, Eye, Loader2,
+  AlertCircle, CheckCircle, Tag, Package, Gem, Move, ZoomIn, RotateCcw
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
+import { FramedImage } from '@/components/ui/FramedImage'
 import { cn } from '@/utils/cn'
 import { formatPrice } from '@/utils/format'
 import { generateSlug } from '@/utils/format'
 import { compressImage, validateImage } from '@/lib/image-utils'
+import {
+  DEFAULT_IMAGE_FOCUS,
+  IMAGE_FOCUS_MAX_ZOOM,
+  IMAGE_FOCUS_MIN_ZOOM,
+  getProductImageFocus,
+  normalizeImageFocus,
+  type ImageFocus,
+} from '@/lib/image-focus'
 
 const CATEGORIES = ['joias', 'semi-joias', 'perfumes'] as const
 const SUBCATEGORIES: Record<string, string[]> = {
@@ -51,6 +60,7 @@ interface ProductFormData {
   promotion: boolean
   images: string[]
   thumbnail: string
+  imageFocus: ImageFocus
   active: boolean
   details: Record<string, unknown>
   seo: {
@@ -86,6 +96,7 @@ const emptyForm: ProductFormData = {
   promotion: false,
   images: [''],
   thumbnail: '',
+  imageFocus: { ...DEFAULT_IMAGE_FOCUS },
   active: true,
   details: {},
   seo: { metaTitle: '', metaDescription: '', ogImage: '' }
@@ -108,6 +119,16 @@ export function AdminProductFormPage() {
   const [loading, setLoading] = useState(false)
   const [imagePreviews, setImagePreviews] = useState<string[]>([''])
   const [uploading, setUploading] = useState(false)
+  const [draggingFocus, setDraggingFocus] = useState(false)
+  const focusDragRef = useRef<{
+    startX: number
+    startY: number
+    x: number
+    y: number
+    width: number
+    height: number
+    zoom: number
+  } | null>(null)
 
   const currentProduct = useMemo(() => editingId ? products.find(p => p.id === editingId) : null, [products, editingId])
   const currentCategory = useMemo(() => categories.find(c => c.id === form.category), [categories, form.category])
@@ -142,6 +163,7 @@ export function AdminProductFormPage() {
         promotion: p.promotion || false,
         images: p.images?.length ? [...p.images] : [''],
         thumbnail: p.thumbnail || '',
+        imageFocus: getProductImageFocus(p),
         active: p.active !== false,
         details: p.details || {},
         seo: { metaTitle: '', metaDescription: '', ogImage: '' }
@@ -216,6 +238,50 @@ export function AdminProductFormPage() {
     setForm(prev => ({ ...prev, [field]: value }))
   }
 
+  const updateImageFocus = (patch: Partial<ImageFocus>) => {
+    setForm(prev => ({ ...prev, imageFocus: normalizeImageFocus({ ...prev.imageFocus, ...patch }) }))
+  }
+
+  const onFocusPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!form.images.find(Boolean)) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    focusDragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      x: form.imageFocus.x,
+      y: form.imageFocus.y,
+      width: rect.width,
+      height: rect.height,
+      zoom: form.imageFocus.zoom,
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setDraggingFocus(true)
+  }
+
+  const onFocusPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = focusDragRef.current
+    if (!drag || drag.zoom <= 1.001) return
+    const maxX = ((drag.zoom - 1) * drag.width) / 2
+    const maxY = ((drag.zoom - 1) * drag.height) / 2
+    updateImageFocus({
+      x: drag.x + (e.clientX - drag.startX) / maxX,
+      y: drag.y + (e.clientY - drag.startY) / maxY,
+      zoom: drag.zoom,
+    })
+  }
+
+  const onFocusPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (focusDragRef.current) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId)
+      } catch {
+        /* ponteiro ja liberado */
+      }
+    }
+    focusDragRef.current = null
+    setDraggingFocus(false)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.name.trim() || form.price <= 0) {
@@ -239,6 +305,7 @@ export function AdminProductFormPage() {
       promotion: form.compareAtPrice > form.price,
       benefits: form.benefits.filter(b => b.trim()),
       tags: form.tags.filter(t => t.trim()),
+      details: { ...form.details, imageFocus: normalizeImageFocus(form.imageFocus) },
       updatedAt: now
     }
 
@@ -300,6 +367,9 @@ try {
   }
 
   const inputCls = 'w-full px-4 py-2.5 rounded-xl border border-gold/20 bg-white text-noir placeholder-stone-mid focus:border-gold focus:ring-2 focus:ring-gold/20 focus:outline-none dark:bg-noir-3 dark:border-gold/30 dark:text-ivory'
+
+  const primaryImage = form.images.find(Boolean) || ''
+  const canPan = form.imageFocus.zoom > 1.001
 
   return (
     <div className="min-h-screen bg-ivory dark:bg-noir">
@@ -542,10 +612,136 @@ try {
                         </Button>
                       </div>
                     </div>
+
+                    <div className="rounded-xl border border-gold/15 bg-gold/5 p-4">
+                      <div className="mb-3">
+                        <h4 className="flex items-center gap-2 text-sm font-semibold text-noir dark:text-ivory">
+                          <Move className="h-4 w-4 text-gold" strokeWidth={1.75} />
+                          Enquadramento da imagem principal
+                        </h4>
+                        <p className="mt-1 text-xs text-stone-mid dark:text-stone-soft">
+                          Ajuste como a foto aparece no card (formato 4:5) e na página do produto.
+                          Arraste a prévia ou use os controles. A imagem original não é alterada.
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+                        <div className="relative aspect-[4/5] w-full max-w-[190px] shrink-0 overflow-hidden rounded-xl border border-gold/20 bg-white/40 dark:bg-noir-3/40">
+                          {primaryImage ? (
+                            <div
+                              className={cn(
+                                'h-full w-full touch-none select-none',
+                                draggingFocus ? 'cursor-grabbing' : canPan ? 'cursor-grab' : 'cursor-default',
+                              )}
+                              onPointerDown={onFocusPointerDown}
+                              onPointerMove={onFocusPointerMove}
+                              onPointerUp={onFocusPointerUp}
+                              onPointerCancel={onFocusPointerUp}
+                            >
+                              <FramedImage
+                                src={primaryImage}
+                                alt="Prévia do enquadramento no card"
+                                focus={form.imageFocus}
+                                blend
+                                sizes="190px"
+                                imgClassName="p-1.5"
+                              />
+                            </div>
+                          ) : (
+                            <div className="flex h-full items-center justify-center px-3 text-center text-xs text-stone-mid">
+                              Adicione a primeira imagem para ajustar o enquadramento.
+                            </div>
+                          )}
+                          <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-noir/70 px-2 py-0.5 text-[9px] font-medium tracking-wide text-ivory uppercase">
+                            Prévia do card
+                          </span>
+                        </div>
+
+                        <div className="flex-1 space-y-4">
+                          <div>
+                            <div className="mb-1 flex items-center justify-between text-xs font-medium text-noir dark:text-ivory">
+                              <span className="flex items-center gap-1.5">
+                                <Move className="h-3.5 w-3.5 text-gold" strokeWidth={1.75} />
+                                Horizontal
+                              </span>
+                              <span className="tabular-nums text-stone-mid">{form.imageFocus.x.toFixed(2)}</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={-1}
+                              max={1}
+                              step={0.01}
+                              value={form.imageFocus.x}
+                              disabled={!canPan}
+                              onChange={e => updateImageFocus({ x: parseFloat(e.target.value) })}
+                              className="w-full accent-[#d4af37] disabled:opacity-40"
+                              aria-label="Posição horizontal da imagem"
+                            />
+                          </div>
+
+                          <div>
+                            <div className="mb-1 flex items-center justify-between text-xs font-medium text-noir dark:text-ivory">
+                              <span className="flex items-center gap-1.5">
+                                <Move className="h-3.5 w-3.5 rotate-90 text-gold" strokeWidth={1.75} />
+                                Vertical
+                              </span>
+                              <span className="tabular-nums text-stone-mid">{form.imageFocus.y.toFixed(2)}</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={-1}
+                              max={1}
+                              step={0.01}
+                              value={form.imageFocus.y}
+                              disabled={!canPan}
+                              onChange={e => updateImageFocus({ y: parseFloat(e.target.value) })}
+                              className="w-full accent-[#d4af37] disabled:opacity-40"
+                              aria-label="Posição vertical da imagem"
+                            />
+                          </div>
+
+                          <div>
+                            <div className="mb-1 flex items-center justify-between text-xs font-medium text-noir dark:text-ivory">
+                              <span className="flex items-center gap-1.5">
+                                <ZoomIn className="h-3.5 w-3.5 text-gold" strokeWidth={1.75} />
+                                Zoom
+                              </span>
+                              <span className="tabular-nums text-stone-mid">{form.imageFocus.zoom.toFixed(2)}x</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={IMAGE_FOCUS_MIN_ZOOM}
+                              max={IMAGE_FOCUS_MAX_ZOOM}
+                              step={0.01}
+                              value={form.imageFocus.zoom}
+                              onChange={e => updateImageFocus({ zoom: parseFloat(e.target.value) })}
+                              className="w-full accent-[#d4af37]"
+                              aria-label="Zoom da imagem"
+                            />
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => updateField('imageFocus', { ...DEFAULT_IMAGE_FOCUS })}
+                              disabled={!primaryImage || (form.imageFocus.x === 0 && form.imageFocus.y === 0 && form.imageFocus.zoom === 1)}
+                            >
+                              <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
+                              Restaurar original
+                            </Button>
+                            <span className="text-[11px] text-stone-mid dark:text-stone-soft">
+                              {canPan ? 'Arraste a prévia para enquadrar.' : 'Aumente o zoom para mover a imagem.'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="rounded-xl border border-gold/15 bg-gold/5 p-4">
                       <p className="text-sm text-stone-mid dark:text-stone-soft">
-                        <strong>Dicas:</strong> A primeira imagem será a thumbnail (card, listagem). Use fotos quadradas (1:1) para melhor exibição.
-                        Imagens são comprimidas automaticamente para WebP (máx 1920px).
+                        <strong>Dicas:</strong> A primeira imagem é a capa (card, listagem e página do produto)
+                        e aparece no formato retrato 4:5. O enquadramento é aplicado somente na exibição —
+                        o arquivo original permanece intacto. Imagens são comprimidas automaticamente para WebP (máx 1920px).
                       </p>
                     </div>
                   </div>
