@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAppStore } from '@/stores/app'
+import { isExternalLink, selectActiveBanners } from './homepage-content'
 
 /**
  * Renderiza os banners salvos pelo admin (`homepage.banners`).
@@ -11,10 +12,7 @@ import { useAppStore } from '@/stores/app'
 export function BannersSection() {
   const banners = useAppStore((s) => s.homepage.banners)
 
-  const active = banners
-    .filter((banner) => banner.enabled && banner.image)
-    .slice()
-    .sort((a, b) => a.order - b.order)
+  const active = selectActiveBanners(banners)
 
   if (active.length === 0) return null
 
@@ -30,7 +28,7 @@ export function BannersSection() {
               loading="lazy"
             />
           )
-          const external = /^(https?:\/\/|mailto:|tel:)/i.test(banner.link)
+          const external = isExternalLink(banner.link)
 
           return (
             <div
