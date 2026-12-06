@@ -187,11 +187,6 @@ export function LoginPage() {
             Esqueceu a senha?{' '}
             <a href="/forgot-password" className="text-gold hover:underline font-medium ml-1">Redefinir senha</a>
           </p>
-
-          <p className="mt-3 text-center text-[11px] text-stone-soft">
-            É o administrador da loja? Use o mesmo formulário. A senha do admin é definida por
-            <code className="px-1 bg-gold/10 rounded text-gold"> npm run db:seed:admin</code> no servidor, sem valor padrão no produto.
-          </p>
         </div>
 
         <p className="mt-6 text-center text-[11px] text-stone-mid">
