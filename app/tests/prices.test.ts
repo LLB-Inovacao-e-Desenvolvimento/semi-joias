@@ -31,8 +31,8 @@ import { createSession, newId } from '../server/auth/session'
 import { SESSION_COOKIE_NAME } from '../server/auth/cookie'
 import { reaisToCents, centsToReais, MoneyError } from '../server/lib/money'
 import { toPublicProduct } from '../server/lib/products'
-import { PUT as adminPut, POST as adminPost, DELETE as adminDelete } from '../api/admin/products'
-import { GET as publicGet } from '../api/products'
+import { PUT as adminPut, POST as adminPost, DELETE as adminDelete } from '../server/api/admin/products'
+import { GET as publicGet } from '../server/api/products'
 
 readDatabaseUrl()
 const db = getDb()

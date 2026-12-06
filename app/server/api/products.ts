@@ -1,5 +1,5 @@
-import { getDb } from '../server/db/index.js'
-import { listActiveProducts } from '../server/lib/products.js'
+import { getDb } from '../db/index.js'
+import { listActiveProducts } from '../lib/products.js'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

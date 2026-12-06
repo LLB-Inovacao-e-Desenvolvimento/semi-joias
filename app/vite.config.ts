@@ -28,7 +28,9 @@ function localApiPlugin(envDir: string): Plugin {
         const pathname = req.url.split('?')[0]
         const relPath = pathname.replace(/^\/api\//, '').replace(/\/$/, '')
 
-        // Resolve dynamic route segments like [id] -> actual value
+        // 1) Tenta uma rota literal (ex.: api/foo.ts dedicado).
+        // 2) Se nao existir, usa o entrypoint unico api/router.ts, que despacha
+        //    por caminho — mesmo comportamento do rewrite no vercel.json.
         const segments = relPath.split('/')
         let matchedPath = ''
         for (let i = 0; i < segments.length; i++) {
@@ -36,6 +38,10 @@ function localApiPlugin(envDir: string): Plugin {
           if (fs.existsSync(testPath)) {
             matchedPath = testPath
           }
+        }
+        if (!matchedPath) {
+          const routerPath = path.resolve(envDir, 'api', 'router.ts')
+          if (fs.existsSync(routerPath)) matchedPath = routerPath
         }
 
         if (!matchedPath) {
@@ -45,7 +51,9 @@ function localApiPlugin(envDir: string): Plugin {
         try {
           const mod = await server.ssrLoadModule(matchedPath)
           const method = (req.method || 'GET').toUpperCase()
-          const handler = mod[method]
+          // `default` = fetch handler unico (recebe todos os metodos).
+          // Caso contrario, usa o export nomeado do metodo (GET/POST/...).
+          const handler = typeof mod.default === 'function' ? mod.default : mod[method]
 
           if (typeof handler !== 'function') {
             res.statusCode = 405
@@ -81,8 +89,26 @@ function localApiPlugin(envDir: string): Plugin {
           response.headers.forEach((value: string, key: string) => {
             res.setHeader(key, value)
           })
-          const body = await response.arrayBuffer()
-          res.end(Buffer.from(body))
+
+          // Transmite o corpo em tempo real. `arrayBuffer()` esperaria o stream
+          // fechar — o que nunca acontece em SSE (/api/sync/stream) enquanto a
+          // conexao estiver aberta.
+          if (!response.body || method === 'HEAD') {
+            res.end()
+            return
+          }
+
+          const reader = response.body.getReader()
+          res.on('close', () => { void reader.cancel().catch(() => {}) })
+          try {
+            for (;;) {
+              const { done, value } = await reader.read()
+              if (done) break
+              res.write(Buffer.from(value))
+            }
+          } finally {
+            res.end()
+          }
         } catch (err) {
           console.error(`[api] Erro em ${pathname}:`, err)
           res.statusCode = 500

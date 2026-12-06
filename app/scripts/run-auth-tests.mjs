@@ -2,7 +2,7 @@
  * Runner dos testes de autenticacao.
  *
  * Por que nao `node --test tests/*.ts` direto: os arquivos importam
- * `../../src/db/schema` e os handlers de `api/**`, e o type stripping nativo do
+ * `../../src/db/schema` e os handlers de `server/api/**`, e o type stripping nativo do
  * Node nao resolve os aliases e o caso de extensao que o Vite usa. Em vez de
  * adicionar `tsx` como dependencia, empacotamos com o `esbuild` que ja vem com
  * o Vite e rodamos o bundle com o runner nativo do Node.

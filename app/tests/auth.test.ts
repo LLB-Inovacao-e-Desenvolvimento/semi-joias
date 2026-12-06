@@ -28,18 +28,18 @@ import {
   buildClearedSessionCookie,
 } from '../server/auth/cookie'
 import { createSession, resolveSession, revokeSessionById, revokeOtherSessionsForUser, newId } from '../server/auth/session'
-import { POST as loginRoute } from '../api/auth/login'
-import { POST as logoutRoute, GET as logoutGetRoute } from '../api/auth/logout'
-import { GET as sessionRoute } from '../api/auth/session'
-import { POST as registerRoute } from '../api/auth/register'
-import { POST as passwordRoute } from '../api/auth/password'
+import { POST as loginRoute } from '../server/api/auth/login'
+import { POST as logoutRoute, GET as logoutGetRoute } from '../server/api/auth/logout'
+import { GET as sessionRoute } from '../server/api/auth/session'
+import { POST as registerRoute } from '../server/api/auth/register'
+import { POST as passwordRoute } from '../server/api/auth/password'
 import {
   GET as adminSessionRoute,
   POST as adminPostRoute,
   PUT as adminPutRoute,
   PATCH as adminPatchRoute,
   DELETE as adminDeleteRoute,
-} from '../api/admin/session'
+} from '../server/api/admin/session'
 
 readDatabaseUrl()
 
