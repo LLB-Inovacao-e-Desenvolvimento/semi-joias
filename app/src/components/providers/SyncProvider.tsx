@@ -8,6 +8,7 @@ import { subscribe } from '@/lib/sync'
 export function SyncProvider({ children }: { children: React.ReactNode }) {
   useSync()
   const hydrateCatalog = useAppStore((s) => s.hydrateCatalog)
+  const hydrateStoreConfig = useAppStore((s) => s.hydrateStoreConfig)
   const eventSourceRef = useRef<EventSource | null>(null)
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reconnectAttemptsRef = useRef(0)
@@ -40,6 +41,11 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
             data.type === 'promotions:changed' ||
             data.type === 'full:sync'
           )) {
+            // Settings inclui `homepage`; sem reidratar, um visitante ja na
+            // pagina nao veria hero/banners novos ate recarregar.
+            if (data.type === 'settings:changed' || data.type === 'full:sync') {
+              void hydrateStoreConfig()
+            }
             void hydrateCatalog()
           }
         } catch {
@@ -119,7 +125,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         reconnectTimeoutRef.current = null
       }
     }
-  }, [hydrateCatalog])
+  }, [hydrateCatalog, hydrateStoreConfig])
 
   return <>{children}</>
 }

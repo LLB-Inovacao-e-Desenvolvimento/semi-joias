@@ -4,7 +4,7 @@ import { getDb } from '../db/index.js'
 import { storeConfig } from '../../src/db/schema.js'
 import { readSessionCookie } from '../auth/cookie.js'
 import { resolveSession } from '../auth/session.js'
-import { readJson, parseBody, badRequest } from '../auth/body.js'
+import { readJson, parseBody, badRequest, MAX_BODY_BYTES_MEDIA } from '../auth/body.js'
 import { broadcast } from '../lib/sync-server.js'
 
 export const runtime = 'nodejs'
@@ -73,7 +73,10 @@ export async function PUT(request: Request): Promise<Response> {
     return errorResponse(403, 'forbidden', 'Acesso restrito a administradores.')
   }
 
-  const body = await readJson(request)
+  // A homepage guarda imagens como data-URL (hero/banners), exatamente como os
+  // produtos. Com o teto padrao de 4 KB qualquer upload faria o save inteiro
+  // falhar com 400 antes de chegar ao banco.
+  const body = await readJson(request, MAX_BODY_BYTES_MEDIA)
   if (body === null) {
     return badRequest('Corpo da requisição inválido.')
   }

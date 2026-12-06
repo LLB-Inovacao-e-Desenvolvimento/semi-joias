@@ -215,6 +215,54 @@ const DEFAULT_HOMEPAGE: HomepageConfig = {
   featuredProductIds: []
 }
 
+/**
+ * Normaliza a homepage vinda do servidor sobre os defaults.
+ *
+ * O servidor guarda `homepage` como JSON livre dentro de `store_config.data`.
+ * Um payload antigo ou parcial nao pode apagar campos que a UI espera, entao o
+ * merge e campo a campo no hero e por array no restante. `sections` vazio cai
+ * para os defaults porque o editor nao permite remover todas as secoes.
+ */
+export function mergeHomepageConfig(raw: unknown): HomepageConfig {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return DEFAULT_HOMEPAGE
+
+  const incoming = raw as Partial<HomepageConfig> & {
+    hero?: Partial<HomepageConfig['hero']> & {
+      ctaPrimary?: Partial<HomepageConfig['hero']['ctaPrimary']>
+      ctaSecondary?: Partial<HomepageConfig['hero']['ctaSecondary']>
+    }
+  }
+  const hero = incoming.hero && typeof incoming.hero === 'object' ? incoming.hero : {}
+  const ctaPrimary = hero.ctaPrimary && typeof hero.ctaPrimary === 'object' ? hero.ctaPrimary : {}
+  const ctaSecondary = hero.ctaSecondary && typeof hero.ctaSecondary === 'object' ? hero.ctaSecondary : {}
+
+  return {
+    hero: {
+      title: typeof hero.title === 'string' ? hero.title : DEFAULT_HOMEPAGE.hero.title,
+      subtitle: typeof hero.subtitle === 'string' ? hero.subtitle : DEFAULT_HOMEPAGE.hero.subtitle,
+      ctaPrimary: {
+        text: typeof ctaPrimary.text === 'string' ? ctaPrimary.text : DEFAULT_HOMEPAGE.hero.ctaPrimary.text,
+        link: typeof ctaPrimary.link === 'string' ? ctaPrimary.link : DEFAULT_HOMEPAGE.hero.ctaPrimary.link,
+      },
+      ctaSecondary: {
+        text: typeof ctaSecondary.text === 'string' ? ctaSecondary.text : DEFAULT_HOMEPAGE.hero.ctaSecondary.text,
+        link: typeof ctaSecondary.link === 'string' ? ctaSecondary.link : DEFAULT_HOMEPAGE.hero.ctaSecondary.link,
+      },
+      image: typeof hero.image === 'string' ? hero.image : DEFAULT_HOMEPAGE.hero.image,
+    },
+    sections:
+      Array.isArray(incoming.sections) && incoming.sections.length > 0
+        ? (incoming.sections as HomepageSection[])
+        : DEFAULT_HOMEPAGE.sections,
+    banners: Array.isArray(incoming.banners)
+      ? (incoming.banners as HomepageConfig['banners'])
+      : DEFAULT_HOMEPAGE.banners,
+    featuredProductIds: Array.isArray(incoming.featuredProductIds)
+      ? incoming.featuredProductIds.filter((id): id is string => typeof id === 'string')
+      : DEFAULT_HOMEPAGE.featuredProductIds,
+  }
+}
+
 function generateId(prefix = ''): string {
   return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).substring(2, 8)}`
 }
@@ -329,7 +377,7 @@ export const useAppStore = create<AppState & {
   updatePromotion: (id: string, updates: Partial<Promotion>) => void
   deletePromotion: (id: string) => void
   addStockMovement: (m: Omit<StockMovement, 'id' | 'createdAt'>) => StockMovement
-  updateStoreConfig: (cfg: Partial<StoreConfig>) => Promise<void>
+  updateStoreConfig: (cfg: Partial<StoreConfig> & { homepage?: HomepageConfig }) => Promise<void>
   hydrateStoreConfig: () => Promise<void>
   hydrateCatalog: () => Promise<void>
   toggleSidebar: () => void
@@ -763,9 +811,24 @@ updateCategory: (id, updates) => {
             headers: { 'cache-control': 'no-cache' },
           })
           if (!response.ok) return
-          const payload = (await response.json()) as { config?: Partial<StoreConfig> }
+          const payload = (await response.json()) as {
+            config?: Partial<StoreConfig> & { homepage?: unknown }
+          }
           if (payload?.config) {
-            set(state => ({ storeConfig: { ...state.storeConfig, ...payload.config } }))
+            // O editor e a home publica leem o `homepage` de TOPO. Antes, o
+            // valor vindo do banco era gravado apenas em `storeConfig.homepage`
+            // e nunca chegava la — por isso as edicoes salvas nao apareciam.
+            const nextHomepage =
+              payload.config.homepage !== undefined
+                ? mergeHomepageConfig(payload.config.homepage)
+                : null
+            set(state => {
+              const nextStoreConfig = { ...state.storeConfig, ...payload.config }
+              if (nextHomepage) nextStoreConfig.homepage = nextHomepage
+              return nextHomepage
+                ? { storeConfig: nextStoreConfig, homepage: nextHomepage }
+                : { storeConfig: nextStoreConfig }
+            })
           }
         } catch {
           // Sem network ou endpoint indisponivel: mantem o que esta no cache.
@@ -828,7 +891,6 @@ updateCategory: (id, updates) => {
               set({ categories: cats as CategoryConfig[] })
             }
           }
-          void fetch('/api/store-config').catch(() => undefined)
         } catch {
           // Falha de rede: mantem o catalogo atual. NUNCA injeta o mock aqui.
           console.warn('[hydrateCatalog] Falha de rede ao consultar a API publica; mantendo catalogo atual.')
@@ -900,7 +962,7 @@ resetToDefaults: () => {
        * `auth` antigo e os `users[].passwordHash` removidos.
        */
       version: PERSIST_VERSION,
-      migrate: () => sanitizePersistedState,
+      migrate: (persistedState) => sanitizePersistedState(persistedState),
       /**
        * Roda em TODA hidratacao, inclusive quando a versao ja bate. E aqui que
        * `auth` e fixado no estado em memoria e os segredos sao limpos de novo,

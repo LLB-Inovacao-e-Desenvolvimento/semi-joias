@@ -9,12 +9,48 @@ import { FramedImage } from '../ui/FramedImage'
 import { Link } from 'react-router-dom'
 import { cn } from '@/utils/cn'
 
+const HERO_TITLE_PLACEHOLDER = '[NOME DA LOJA]'
+const DEFAULT_HERO_TITLE = 'Elegância que acompanha você.'
+const DEFAULT_HERO_SUBTITLE =
+  'Joias, semi joias e perfumes selecionados para quem valoriza sofisticação em cada detalhe.'
+
+/**
+ * Links salvos pelo admin podem ser internos (`/catalogo`) ou externos.
+ * Qualquer outro esquema (`javascript:`, `data:`, ...) cai no fallback seguro.
+ */
+function resolveCtaProps(rawLink: string | undefined, fallback: string) {
+  const value = (rawLink ?? '').trim()
+  const link =
+    value.startsWith('/') || /^https?:\/\//i.test(value) || /^(mailto:|tel:)/i.test(value)
+      ? value
+      : fallback
+  return /^https?:\/\//i.test(link) || /^(mailto:|tel:)/i.test(link)
+    ? { href: link }
+    : { to: link }
+}
+
 export function Hero() {
   const ref = useRef<HTMLElement>(null)
   const reduce = useReducedMotion()
   const storeConfig = useAppStore((s) => s.storeConfig)
   const heroConfig = useAppStore((s) => s.homepage.hero)
   const heroImage = heroConfig.image || heroImg
+
+  const rawTitle = (heroConfig.title ?? '').trim()
+  const hasCustomTitle =
+    rawTitle.length > 0 &&
+    rawTitle !== HERO_TITLE_PLACEHOLDER &&
+    rawTitle !== DEFAULT_HERO_TITLE
+  const titleLines = hasCustomTitle ? rawTitle.split('\n') : []
+
+  const rawSubtitle = (heroConfig.subtitle ?? '').trim()
+  const heroSubtitle =
+    rawSubtitle && rawSubtitle !== DEFAULT_HERO_TITLE ? rawSubtitle : DEFAULT_HERO_SUBTITLE
+
+  const primaryCta = resolveCtaProps(heroConfig.ctaPrimary?.link, '/catalogo')
+  const secondaryCta = resolveCtaProps(heroConfig.ctaSecondary?.link, '/novidades')
+  const primaryText = (heroConfig.ctaPrimary?.text ?? '').trim() || 'Explorar coleção'
+  const secondaryText = (heroConfig.ctaSecondary?.text ?? '').trim() || 'Ver novidades'
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start start', 'end start'],
@@ -65,9 +101,24 @@ export function Hero() {
             transition={{ duration: 0.9, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="mt-6 font-display text-5xl leading-[1.05] font-medium tracking-tight text-noir dark:text-ivory sm:text-6xl lg:text-7xl"
           >
-            Elegância que
-            <br />
-            <span className="text-gradient-gold gold-shimmer">acompanha você.</span>
+            {hasCustomTitle ? (
+              titleLines.map((line, index) => (
+                <span key={index}>
+                  {index === titleLines.length - 1 && titleLines.length > 1 ? (
+                    <span className="text-gradient-gold gold-shimmer">{line}</span>
+                  ) : (
+                    line
+                  )}
+                  {index < titleLines.length - 1 && <br />}
+                </span>
+              ))
+            ) : (
+              <>
+                Elegância que
+                <br />
+                <span className="text-gradient-gold gold-shimmer">acompanha você.</span>
+              </>
+            )}
           </motion.h1>
 
           <motion.p
@@ -76,8 +127,7 @@ export function Hero() {
             transition={{ duration: 0.8, delay: 0.6 }}
             className="mt-6 max-w-lg text-base leading-relaxed text-stone-mid dark:text-stone-soft md:text-lg"
           >
-            Joias, semi joias e perfumes selecionados para quem valoriza sofisticação
-            em cada detalhe.
+            {heroSubtitle}
           </motion.p>
 
           <motion.div
@@ -86,9 +136,9 @@ export function Hero() {
             transition={{ duration: 0.8, delay: 0.75 }}
             className="mt-9 flex flex-wrap items-center gap-4"
           >
-            <Button to="/catalogo">Explorar coleção</Button>
-            <Button to="/novidades" variant="outline">
-              Ver novidades
+            <Button {...primaryCta}>{primaryText}</Button>
+            <Button {...secondaryCta} variant="outline">
+              {secondaryText}
             </Button>
             <Link
               to="/register"

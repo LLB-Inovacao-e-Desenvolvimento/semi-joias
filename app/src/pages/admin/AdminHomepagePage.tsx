@@ -120,7 +120,10 @@ export function AdminHomepagePage() {
 
   const openBannerEdit = (banner?: typeof homepage.banners[0]) => {
     setEditingBanner(banner ? { ...banner } : {
-      id: '', image: '', link: '', alt: '', enabled: true, order: homepage.banners.length
+      id: '', image: '', link: '', alt: '', enabled: true,
+      order: homepage.banners.length
+        ? Math.max(...homepage.banners.map(b => b.order)) + 1
+        : 0
     })
   }
 
@@ -480,7 +483,6 @@ export function AdminHomepagePage() {
                         if (!validation.valid) { showToast('error', validation.error || 'Inválido'); return }
                         try {
                           const compressed = await compressImage(file, { maxWidth: 1200, maxHeight: 600, quality: 0.85 })
-                          setEditingSection?.({ ...editingBanner!, image: compressed.dataUrl })
                           setEditingBanner(prev => prev ? { ...prev, image: compressed.dataUrl } : null)
                         } catch { showToast('error', 'Erro ao processar') }
                       }} />
