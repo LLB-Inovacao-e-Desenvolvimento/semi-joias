@@ -151,6 +151,13 @@ export interface AppState {
   stockMovements: StockMovement[]
   storeConfig: StoreConfig & { lowStockThreshold?: number; homepage?: HomepageConfig }
   /**
+   * `true` quando a configuracao publica ja foi buscada no servidor (sucesso
+   * OU falha). O painel usa isso para nao aceitar digitacao antes da
+   * hidratacao: uma edicao feita antes do `GET /api/store-config` seria
+   * sobrescrita pela resposta do servidor.
+   */
+  configHydrated: boolean
+  /**
    * Estado de sessao DERIVADO, usado apenas para renderizar a UI.
    *
    * `token` sumiu: o token vive em um cookie HttpOnly e nao e legivel por
@@ -407,6 +414,7 @@ export const useAppStore = create<AppState & {
       promotions: [],
       stockMovements: [],
       storeConfig: DEFAULT_STORE,
+      configHydrated: false,
       auth: { user: null, isAdmin: false, loading: true },
       lastSync: 0,
       ui: { sidebarOpen: false, theme: 'dark' },
@@ -810,7 +818,10 @@ updateCategory: (id, updates) => {
             credentials: 'include',
             headers: { 'cache-control': 'no-cache' },
           })
-          if (!response.ok) return
+          if (!response.ok) {
+            set({ configHydrated: true })
+            return
+          }
           const payload = (await response.json()) as {
             config?: Partial<StoreConfig> & { homepage?: unknown }
           }
@@ -826,12 +837,17 @@ updateCategory: (id, updates) => {
               const nextStoreConfig = { ...state.storeConfig, ...payload.config }
               if (nextHomepage) nextStoreConfig.homepage = nextHomepage
               return nextHomepage
-                ? { storeConfig: nextStoreConfig, homepage: nextHomepage }
-                : { storeConfig: nextStoreConfig }
+                ? { storeConfig: nextStoreConfig, homepage: nextHomepage, configHydrated: true }
+                : { storeConfig: nextStoreConfig, configHydrated: true }
             })
+          } else {
+            set({ configHydrated: true })
           }
         } catch {
           // Sem network ou endpoint indisponivel: mantem o que esta no cache.
+          // O painel nao pode ficar travado esperando uma hidratacao que nao
+          // vai acontecer.
+          set({ configHydrated: true })
         }
       },
 
@@ -924,6 +940,10 @@ resetToDefaults: () => {
         localStorage.removeItem('joias-products')
         broadcast('full:sync', { action: 'reset' })
         void get().hydrateCatalog()
+        // A configuracao da loja (e a homepage) tambem vive no servidor: um
+        // reset de conteudo nao pode deixar a vitrine com os valores padrao
+        // enquanto o banco tem os reais.
+        void get().hydrateStoreConfig()
       }
     }),
     {

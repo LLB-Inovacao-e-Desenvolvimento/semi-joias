@@ -42,7 +42,7 @@ interface SectionFormData {
 }
 
 export function AdminHomepagePage() {
-  const { homepage, updateHomepage, reorderHomepageSections, addBanner, updateBanner, deleteBanner, products, updateStoreConfig } = useAppStore()
+  const { homepage, updateHomepage, reorderHomepageSections, addBanner, updateBanner, deleteBanner, products, updateStoreConfig, configHydrated } = useAppStore()
 
   const [editingSection, setEditingSection] = useState<SectionFormData | null>(null)
   const [editingBanner, setEditingBanner] = useState<typeof homepage.banners[0] | null>(null)
@@ -160,6 +160,21 @@ export function AdminHomepagePage() {
   }
 
   const heroConfig = homepage.hero
+
+  /**
+   * Antes de a configuracao chegar do servidor, o editor mostraria os valores
+   * padrao (ou do cache local) e sobrescreveria o que o admin comecou a
+   * digitar. Por isso o formulario so aparece depois da hidratacao.
+   */
+  if (!configHydrated) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <p className="text-sm text-stone-mid dark:text-stone-soft">
+          Carregando configuracao da homepage...
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

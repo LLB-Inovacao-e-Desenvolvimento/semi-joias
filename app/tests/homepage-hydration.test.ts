@@ -64,6 +64,7 @@ function stubStoreConfig(config: unknown) {
 afterEach(() => {
   useAppStore.setState({
     homepage: JSON.parse(JSON.stringify(BASELINE_HOMEPAGE)),
+    configHydrated: false,
     storeConfig: { name: 'Loja', slogan: '', description: '', whatsapp: '', instagram: '', facebook: '', tiktok: '', email: '', address: '', hours: '', currency: 'BRL', installments: 1 },
   })
 })
@@ -159,5 +160,20 @@ describe('hydrateStoreConfig', () => {
     const state = useAppStore.getState()
     assert.equal(state.storeConfig.name, 'Loja Sem Homepage')
     assert.deepEqual(state.homepage, BASELINE_HOMEPAGE)
+  })
+
+  it('marca a configuracao como hidratada mesmo se a API falhar', async () => {
+    const previous = globalThis.fetch
+    globalThis.fetch = (async () => {
+      throw new Error('rede fora')
+    }) as typeof fetch
+
+    try {
+      await useAppStore.getState().hydrateStoreConfig()
+    } finally {
+      globalThis.fetch = previous
+    }
+
+    assert.equal(useAppStore.getState().configHydrated, true)
   })
 })
