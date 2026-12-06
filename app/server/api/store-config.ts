@@ -86,9 +86,21 @@ export async function PUT(request: Request): Promise<Response> {
 
   const { data } = parsed.data
 
+  // A homepage e a unica parte da configuracao que vive num sub-objeto do
+  // registro. Se um cliente salvar OUTRA tela (ex.: Configuracoes da loja)
+  // sem ter hidratado a homepage, o `data` chega sem essa chave e a gravacao
+  // apagaria o trabalho do Editor da Homepage. Aqui a homepage ja persistida
+  // e preservada quando o cliente nao a envia; quando envia, ela e gravada
+  // como veio (substituicao integral, como o resto da configuracao).
+  const existing = await getConfigFromDb()
+  const merged =
+    existing && existing.homepage !== undefined && data.homepage === undefined
+      ? { ...data, homepage: existing.homepage }
+      : data
+
   const now = new Date().toISOString()
   const db = getDb()
-  const dataJson = JSON.stringify(withDefaults(data))
+  const dataJson = JSON.stringify(withDefaults(merged))
 
   try {
     await db
@@ -105,14 +117,14 @@ export async function PUT(request: Request): Promise<Response> {
           updatedAt: now,
         },
       })
-    broadcast('settings:changed', { action: 'update', config: withDefaults(data) })
+    broadcast('settings:changed', { action: 'update', config: withDefaults(merged) })
   } catch (err) {
     console.error('Erro ao salvar store_config:', err)
     return errorResponse(500, 'internal_server_error', 'Erro ao salvar configuração.')
   }
 
   const saved = await getConfigFromDb()
-  return new Response(JSON.stringify({ config: withDefaults(saved ?? data) }), {
+  return new Response(JSON.stringify({ config: withDefaults(saved ?? merged) }), {
     status: 200,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   })

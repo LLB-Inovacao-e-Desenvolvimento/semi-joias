@@ -219,4 +219,27 @@ describe('PUT /api/store-config — persistencia real da homepage', () => {
     // O resto da configuracao (titulos, seo, contato) continua intacto.
     assert.equal(persisted!.name, original.name)
   })
+
+  it('nao apaga a homepage quando o payload nao a traz (save de outra tela)', async () => {
+    const original = (await readConfigObject())!
+    const homepage = {
+      ...(original.homepage ?? {}),
+      hero: { ...(original.homepage?.hero ?? {}), title: 'Titulo Que Precisa Sobreviver' },
+    }
+    const saved = await storeConfigPut(adminRequest(buildPayload(original, homepage)))
+    assert.equal(saved.status, 200)
+
+    // Payload SEM a chave homepage (ex.: tela de Configuracoes da loja).
+    const withoutHomepage: Record<string, any> = { ...original }
+    delete withoutHomepage.homepage
+    const response = await storeConfigPut(adminRequest({ data: withoutHomepage }))
+    assert.equal(response.status, 200)
+
+    const persisted = await readConfigObject()
+    assert.equal(
+      persisted!.homepage.hero.title,
+      'Titulo Que Precisa Sobreviver',
+      'homepage nao pode ser apagada por um save que nao a envia',
+    )
+  })
 })
