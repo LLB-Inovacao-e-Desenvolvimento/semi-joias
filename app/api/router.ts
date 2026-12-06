@@ -63,12 +63,19 @@ function methodNotAllowed(): Response {
 /**
  * Fetch handler unico (todas as rotas e metodos).
  *
- * A Vercel chama este `default` para qualquer metodo HTTP. O despacho usa o
- * caminho da propria requisicao (`new URL(request.url).pathname`), que o
- * rewrite do `vercel.json` preserva. Em desenvolvimento, o plugin do
- * `vite.config.ts` tambem entrega o `req.url` original.
+ * A Vercel invoca os exports NOMEADOS por metodo (GET/POST/...), cada um com
+ * um `Request` Web e esperando um `Response`. NAO use `export default` aqui:
+ * no runtime Node da Vercel o export default e interpretado como o handler
+ * classico `(req, res)`, e `new URL(request.url)` estoura com 500 em toda
+ * requisicao. Os exports nomeados sao o mesmo contrato que os handlers
+ * originais em `api/**` ja usavam.
+ *
+ * O despacho usa o caminho da propria requisicao
+ * (`new URL(request.url).pathname`), que o rewrite do `vercel.json` preserva.
+ * Em desenvolvimento, o plugin do `vite.config.ts` tambem entrega o `req.url`
+ * original.
  */
-export default async function handler(request: Request): Promise<Response> {
+async function handle(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url)
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
 
@@ -80,4 +87,14 @@ export default async function handler(request: Request): Promise<Response> {
   if (typeof handlerForMethod !== 'function') return methodNotAllowed()
 
   return handlerForMethod(request)
+}
+
+export {
+  handle as GET,
+  handle as POST,
+  handle as PUT,
+  handle as PATCH,
+  handle as DELETE,
+  handle as HEAD,
+  handle as OPTIONS,
 }
