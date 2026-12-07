@@ -15,7 +15,6 @@ export const STORE: StoreConfig = {
   hours: '[HORÁRIO DE ATENDIMENTO]',
   currency: 'BRL',
   installments: 3,
-  promoBanner: 'Frete grátis em compras acima de R$ 199 · Parcele em até 3x · Embalagem especial para presente',
   lowStockThreshold: 5,
   qrCodeUrl: '/pix-qr.jpg'
 }

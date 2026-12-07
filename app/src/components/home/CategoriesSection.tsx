@@ -6,15 +6,24 @@ import { srcSetFor } from '@/data/images'
 import { useAppStore } from '@/stores/app'
 import { SectionTitle } from '../ui/SectionTitle'
 
-export function CategoriesSection() {
+/**
+ * Titulo configuravel pelo admin (`homepage.sections[].title`).
+ * Sem ele, vale o texto original do site.
+ */
+interface CategoriesSectionProps {
+  title?: string
+}
+
+export function CategoriesSection({ title }: CategoriesSectionProps) {
   const reduce = useReducedMotion()
   const { products: storeProducts } = useAppStore()
+  const heading = title && title.trim().length > 0 ? title.trim() : 'Encontre a peça perfeita'
 
   return (
     <section className="container-lux py-20 md:py-28" aria-labelledby="categorias-title">
       <SectionTitle
         eyebrow="Nossas categorias"
-        title="Encontre a peça perfeita"
+        title={heading}
         description="Uma curadoria completa para cada momento e estilo."
       />
 

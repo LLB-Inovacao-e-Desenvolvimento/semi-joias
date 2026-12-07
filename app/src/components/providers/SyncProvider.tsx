@@ -9,6 +9,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   useSync()
   const hydrateCatalog = useAppStore((s) => s.hydrateCatalog)
   const hydrateStoreConfig = useAppStore((s) => s.hydrateStoreConfig)
+  const hydrateUsers = useAppStore((s) => s.hydrateUsers)
   const eventSourceRef = useRef<EventSource | null>(null)
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reconnectAttemptsRef = useRef(0)
@@ -47,6 +48,13 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
               void hydrateStoreConfig()
             }
             void hydrateCatalog()
+          }
+
+          // A lista de usuarios da area admin e reidratada quando outro
+          // dispositivo altera um usuario. So faz sentido no painel: fora
+          // dele a API responde 403 e nao ha lista para atualizar.
+          if (data.type === 'users:changed' && useAppStore.getState().auth.isAdmin) {
+            void hydrateUsers()
           }
         } catch {
           // Ignore parse errors

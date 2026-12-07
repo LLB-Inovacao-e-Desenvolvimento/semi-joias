@@ -2,8 +2,17 @@ import { motion, useReducedMotion } from 'motion/react'
 import { ABOUT_IMG } from '@/data/images'
 import { Button } from '../ui/Button'
 
-export function AboutSection() {
+/**
+ * Titulo configuravel pelo admin (`homepage.sections[].title`).
+ * Sem ele, vale o texto original do site.
+ */
+interface AboutSectionProps {
+  title?: string
+}
+
+export function AboutSection({ title }: AboutSectionProps) {
   const reduce = useReducedMotion()
+  const heading = title && title.trim().length > 0 ? title.trim() : undefined
 
   return (
     <section className="container-lux py-20 md:py-28" aria-labelledby="sobre-title">
@@ -39,8 +48,14 @@ export function AboutSection() {
         >
           <span className="eyebrow">Nossa história</span>
           <h2 className="mt-5 font-display text-3xl font-medium tracking-tight text-noir dark:text-ivory md:text-5xl">
-            Uma tradição em <span className="text-gradient-gold">brilho</span> e
-            sofisticação
+            {heading ? (
+              heading
+            ) : (
+              <>
+                Uma tradição em <span className="text-gradient-gold">brilho</span> e
+                sofisticação
+              </>
+            )}
           </h2>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-stone-mid dark:text-stone-soft">
             [HISTÓRIA DA LOJA — texto placeholder. Descreva a trajetória da marca,

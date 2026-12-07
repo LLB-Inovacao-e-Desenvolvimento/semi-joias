@@ -220,6 +220,45 @@ describe('PUT /api/store-config — persistencia real da homepage', () => {
     assert.equal(persisted!.name, original.name)
   })
 
+  it('persiste a composicao das secoes (enabled, order, title, config)', async () => {
+    // E o dado que decide o que a home publica renderiza. Se ele nao
+    // sobreviver ao PUT, a configuracao salva no admin volta ao normal no
+    // proximo load — que era exatamente o sintoma do bug.
+    const original = (await readConfigObject())!
+    const originalSections = original.homepage?.sections ?? []
+
+    const sections = [
+      { ...originalSections[0], id: 'benefits', type: 'benefits', title: 'Titulo Editado', enabled: false, order: 9, config: {} },
+      { id: 'featured', type: 'products', title: 'Em Destaque', enabled: true, order: 1, config: { source: 'featured', limit: 3 } },
+      { id: 'news', type: 'products', title: 'Novidades', enabled: true, order: 2, config: { source: 'new', limit: 6 } },
+    ]
+
+    const homepage = { ...(original.homepage ?? {}), sections }
+    const response = await storeConfigPut(adminRequest(buildPayload(original, homepage)))
+    assert.equal(response.status, 200, `PUT falhou: ${await response.clone().text()}`)
+
+    // Prova de persistencia: leitura DIRETA na tabela.
+    const persisted = await readConfigObject()
+    const persistedSections = persisted!.homepage.sections
+    assert.equal(persistedSections.length, 3)
+    assert.equal(persistedSections[0]!.id, 'benefits')
+    assert.equal(persistedSections[0]!.enabled, false)
+    assert.equal(persistedSections[0]!.title, 'Titulo Editado')
+    assert.equal(persistedSections[0]!.order, 9)
+    assert.equal(persistedSections[1]!.config.source, 'featured')
+    assert.equal(persistedSections[1]!.config.limit, 3)
+    assert.equal(persistedSections[2]!.config.source, 'new')
+    assert.equal(persistedSections[2]!.config.limit, 6)
+
+    // A leitura publica entrega a mesma composicao.
+    const publicResponse = await storeConfigGet()
+    const publicPayload = (await publicResponse.json()) as { config: Record<string, any> }
+    assert.deepEqual(
+      publicPayload.config.homepage.sections.map((s: any) => ({ id: s.id, enabled: s.enabled, order: s.order })),
+      sections.map(s => ({ id: s.id, enabled: s.enabled, order: s.order })),
+    )
+  })
+
   it('nao apaga a homepage quando o payload nao a traz (save de outra tela)', async () => {
     const original = (await readConfigObject())!
     const homepage = {

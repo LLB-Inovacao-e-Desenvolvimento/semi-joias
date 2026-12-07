@@ -139,7 +139,6 @@ export interface StoreConfig {
   hours: string
   currency: string
   installments: number
-  promoBanner?: string
   lowStockThreshold?: number
   qrCodeUrl?: string
 }

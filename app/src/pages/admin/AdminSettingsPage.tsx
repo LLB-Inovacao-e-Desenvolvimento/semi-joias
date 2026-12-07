@@ -34,7 +34,6 @@ export function AdminSettingsPage() {
     address: storeConfig.address,
     hours: storeConfig.hours,
     installments: storeConfig.installments,
-    promoBanner: storeConfig.promoBanner,
     lowStockThreshold: storeConfig.lowStockThreshold || 5,
     qrCodeUrl: storeConfig.qrCodeUrl || ''
   })
@@ -331,11 +330,6 @@ export function AdminSettingsPage() {
                       <p className="text-xs text-red-500">{qrError}</p>
                     )}
                   </div>
-                </div>
-
-                <div className="mt-6">
-                  <label className="mb-1 block text-sm font-medium text-noir dark:text-ivory">Banner Promocional (topo do site)</label>
-                  <input value={storeForm.promoBanner} onChange={e => setStoreForm({ ...storeForm, promoBanner: e.target.value })} className={inputCls} placeholder="Frete grátis acima de R$ 199..." />
                 </div>
               </div>
 

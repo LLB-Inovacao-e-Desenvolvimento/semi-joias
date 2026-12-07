@@ -133,3 +133,139 @@ export function selectActiveBanners(banners: BannerItem[] | undefined): BannerIt
     .slice()
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 }
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * Redes sociais e newsletter
+ *
+ * O editor de configuracoes da loja salva `instagram`, `facebook`, `tiktok`,
+ * `whatsapp` e `email` como texto livre. Enquanto a loja nao preencheu esses
+ * campos, os valores sao PLACEHOLDERS entre colchetes (ex.: `[FACEBOOK DA
+ * LOJA]`). Um placeholder nao pode virar link clicavel na vitrine: seria um
+ * link para "facebook.com/[FACEBOOK DA LOJA]".
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+export type SocialNetwork = 'instagram' | 'facebook' | 'tiktok' | 'whatsapp'
+
+export interface SocialLink {
+  network: SocialNetwork
+  label: string
+  href: string
+}
+
+export interface NewsletterTarget {
+  /** `none` quando a loja nao tem WhatsApp nem e-mail valido. */
+  kind: 'whatsapp' | 'email' | 'none'
+  /** Link base (sem mensagem). */
+  href: string
+  /** Rotulo do botao. */
+  label: string
+  /** Numero (whatsapp) ou endereco (email), para montar a mensagem. */
+  contact: string
+}
+
+const SOCIAL_NETWORKS: Array<{ network: SocialNetwork; label: string }> = [
+  { network: 'instagram', label: 'Instagram' },
+  { network: 'facebook', label: 'Facebook' },
+  { network: 'tiktok', label: 'TikTok' },
+]
+
+/**
+ * `true` para valores vazios ou placeholders entre colchetes.
+ *
+ * O editor usa a convencao `[CAMPO DA LOJA]`; esses textos sao material de
+ * preenchimento, nunca configuracao real.
+ */
+export function isPlaceholderValue(value: string | undefined | null): boolean {
+  const trimmed = (value ?? '').trim()
+  if (!trimmed) return true
+  return trimmed.startsWith('[') && trimmed.endsWith(']')
+}
+
+function buildSocialHref(network: SocialNetwork, raw: string): string {
+  if (/^https?:\/\//i.test(raw)) return raw
+
+  let handle = raw.replace(/^@+/, '').trim()
+  handle = handle.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '')
+
+  if (network === 'instagram') {
+    handle = handle.replace(/^instagram\.com\//i, '')
+  } else if (network === 'facebook') {
+    handle = handle.replace(/^(facebook|fb)\.com\//i, '')
+  } else if (network === 'tiktok') {
+    handle = handle.replace(/^tiktok\.com\//i, '').replace(/^@+/, '')
+  }
+
+  if (!handle) return ''
+  if (network === 'instagram') return `https://instagram.com/${handle}`
+  if (network === 'facebook') return `https://facebook.com/${handle}`
+  if (network === 'tiktok') return `https://tiktok.com/@${handle}`
+  return ''
+}
+
+/**
+ * Redes sociais utilizaveis, a partir da configuracao da loja.
+ *
+ * Placeholders e campos vazios sao ignorados; o WhatsApp so entra quando o
+ * numero tem digitos suficientes para abrir conversa.
+ */
+export function resolveSocialLinks(
+  config:
+    | {
+        instagram?: string
+        facebook?: string
+        tiktok?: string
+        whatsapp?: string
+      }
+    | undefined
+    | null,
+): SocialLink[] {
+  const links: SocialLink[] = []
+
+  for (const { network, label } of SOCIAL_NETWORKS) {
+    const raw = (config?.[network] ?? '').trim()
+    if (isPlaceholderValue(raw)) continue
+    const href = buildSocialHref(network, raw)
+    if (!href) continue
+    links.push({ network, label, href })
+  }
+
+  const whatsapp = (config?.whatsapp ?? '').replace(/\D/g, '')
+  if (whatsapp.length >= 10) {
+    links.push({ network: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/${whatsapp}` })
+  }
+
+  return links
+}
+
+/**
+ * Canal de contato da secao de newsletter.
+ *
+ * Nao existe tabela de assinantes no schema (e nenhuma migration e criada
+ * aqui): a secao NAO inventa persistencia. O "assinante" fala com a loja pelo
+ * canal que ela ja usa — WhatsApp, ou e-mail quando nao ha WhatsApp.
+ */
+export function resolveNewsletterTarget(
+  config: { whatsapp?: string; email?: string } | undefined | null,
+): NewsletterTarget {
+  const whatsapp = (config?.whatsapp ?? '').replace(/\D/g, '')
+  if (whatsapp.length >= 10) {
+    return {
+      kind: 'whatsapp',
+      href: `https://wa.me/${whatsapp}`,
+      label: 'Assinar pelo WhatsApp',
+      contact: whatsapp,
+    }
+  }
+
+  const email = (config?.email ?? '').trim()
+  if (!isPlaceholderValue(email) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      kind: 'email',
+      href: `mailto:${email}`,
+      label: 'Assinar por e-mail',
+      contact: email,
+    }
+  }
+
+  return { kind: 'none', href: '', label: 'Falar com a loja', contact: '' }
+}

@@ -1,11 +1,12 @@
 // @ts-nocheck
-import { useState } from 'react'
+import { useState, useRef, useMemo, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import {
   Plus, Edit, Trash2, Save, X, Image, GripVertical,
   LayoutGrid, Columns, Star, MessageSquare,
   Mail, Building2, Heart, Shield,
-  Package, CheckCircle, AlertCircle
+  Package, CheckCircle, AlertCircle,
+  ChevronUp, ChevronDown
 } from 'lucide-react'
 import { useAppStore } from '@/stores/app'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +14,11 @@ import { Badge } from '@/components/ui/Badge'
 import { cn } from '@/utils/cn'
 import { formatPrice } from '@/utils/format'
 import { compressImage, validateImage } from '@/lib/image-utils'
+import {
+  PRODUCTS_SOURCES,
+  computeDropIndex,
+  moveSectionToIndex,
+} from '@/components/home/homepage-sections'
 
 const SECTION_TYPES = [
   { value: 'hero', label: 'Hero', icon: LayoutGrid },
@@ -32,6 +38,14 @@ const SectionIcons = {
 
 type SectionType = typeof SECTION_TYPES[number]['value']
 
+/** Rotulos das origens de produtos, no editor e na vitrine. */
+const PRODUCTS_SOURCE_LABELS: Record<string, string> = {
+  featured: 'Em destaque (produtos marcados como destaque)',
+  bestseller: 'Mais vendidos',
+  new: 'Novidades',
+  promotion: 'Ofertas / promoções',
+}
+
 interface SectionFormData {
   id: string
   type: SectionType
@@ -50,10 +64,31 @@ export function AdminHomepagePage() {
   const [saving, setSaving] = useState(false)
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
 
-  const showToast = (type: 'success' | 'error', text: string) => {
+  /**
+   * Arraste das secoes.
+   *
+   * `dragId` e a secao que esta sendo arrastada; `previewIds` e a ordem
+   * mostrada DURANTE o arraste (a lista se reordena em tempo real). Ao
+   * soltar, a ordem definitiva vai para o store (`reorderHomepageSections`),
+   * que reescreve `order` como 1..n.
+   *
+   * A implementacao usa eventos de PONTEIRO (`pointerdown/move/up`) em vez da
+   * HTML5 Drag and Drop: a mesma funciona com mouse E com toque (celular),
+   * e nao exige nenhuma dependencia nova no projeto.
+   */
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [previewIds, setPreviewIds] = useState<string[] | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  /** Estado do arraste em andamento (fonte de verdade fora do React). */
+  const dragRef = useRef<{ id: string; pointerId: number; baseIds: string[] } | null>(null)
+  /** Ordem mostrada no preview (mesma coisa que `previewIds`, mas sem
+   *  depender do ciclo de render para os listeners de `window`). */
+  const previewIdsRef = useRef<string[] | null>(null)
+
+  const showToast = useCallback((type: 'success' | 'error', text: string) => {
     setMsg({ type, text })
     setTimeout(() => setMsg(null), 3000)
-  }
+  }, [])
 
   /**
    * Persiste a configuracao atual da homepage no servidor.
@@ -113,10 +148,138 @@ export function AdminHomepagePage() {
     showToast('success', 'Seção atualizada')
   }
 
-  const handleReorder = (newOrder: string[]) => {
+  const handleReorder = useCallback((newOrder: string[]) => {
     reorderHomepageSections(newOrder)
-    showToast('success', 'Ordem das seções atualizada')
+    showToast('success', 'Ordem atualizada · salve para publicar')
+  }, [reorderHomepageSections, showToast])
+
+  /**
+   * Ids na ordem SALVA (campo `order`), que e a ordem em que a home publica
+   * renderiza. Nao usar a posicao crua do array: configs antigas podem ter
+   * o array fora de ordem.
+   */
+  const savedOrderIds = useMemo(
+    () => [...homepage.sections]
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      .map(s => s.id),
+    [homepage.sections]
+  )
+
+  /**
+   * Move uma secao uma posicao para cima/para baixo.
+   *
+   * A home publica renderiza as secoes na ordem de `homepage.sections`
+   * (ordenada por `order`), entao mover aqui muda o site de verdade.
+   */
+  const moveSection = (id: string, direction: -1 | 1) => {
+    const ids = savedOrderIds
+    const index = ids.indexOf(id)
+    const target = index + direction
+    if (index < 0 || target < 0 || target >= ids.length) return
+    const next = [...ids]
+    next.splice(index, 1)
+    next.splice(target, 0, id)
+    handleReorder(next)
   }
+
+  /**
+   * Secoes na ordem exibida: a ordem de preview durante o arraste ou, fora
+   * dele, a ordem salva no store.
+   */
+  const orderedSections = useMemo(() => {
+    const ids = previewIds ?? savedOrderIds
+    const byId = new Map(homepage.sections.map(s => [s.id, s]))
+    return ids.map(id => byId.get(id)).filter(Boolean) as typeof homepage.sections
+  }, [previewIds, savedOrderIds, homepage.sections])
+
+  /** Inicia o arraste. So a alca (GripVertical) inicia — o resto da linha
+   *  continua clicavel (checkbox de visibilidade e botoes). */
+  const handleDragStart = (event: React.PointerEvent<HTMLButtonElement>, sectionId: string) => {
+    if (event.button !== undefined && event.button !== 0) return
+    event.preventDefault()
+
+    const baseIds = savedOrderIds
+    dragRef.current = { id: sectionId, pointerId: event.pointerId, baseIds }
+    previewIdsRef.current = baseIds
+    setDragId(sectionId)
+    setPreviewIds(baseIds)
+    // `preventDefault` impede o foco automatico: focamos manualmente para
+    // que o teclado (setas) continue valendo depois do arraste.
+    try { event.currentTarget.focus() } catch { /* ignora */ }
+  }
+
+  /** Grava a ordem final (fim do arraste). */
+  const finishDrag = useCallback(() => {
+    const state = dragRef.current
+    const finalIds = previewIdsRef.current
+
+    dragRef.current = null
+    previewIdsRef.current = null
+    setDragId(null)
+    setPreviewIds(null)
+
+    if (!state || !finalIds) return
+    if (finalIds.join('|') === state.baseIds.join('|')) return
+    handleReorder(finalIds)
+  }, [handleReorder])
+
+  /** Cancela o arraste sem salvar (ponteiro interrompido, por exemplo). */
+  const cancelDrag = useCallback(() => {
+    dragRef.current = null
+    previewIdsRef.current = null
+    setDragId(null)
+    setPreviewIds(null)
+  }, [])
+
+  /**
+   * Listeners do arraste.
+   *
+   * Sao ligados na `window` (e nao apenas no botao da alca) para que o
+   * arraste continue funcionando quando o ponteiro sai da alca — que e o
+   * caso normal de um "drag".
+   */
+  useEffect(() => {
+    if (!dragId) return
+
+    const handleMove = (event: PointerEvent) => {
+      const state = dragRef.current
+      if (!state || state.pointerId !== event.pointerId) return
+      if (event.cancelable) event.preventDefault()
+
+      const container = listRef.current
+      if (!container) return
+
+      const rows = Array.from(container.querySelectorAll<HTMLElement>('[data-section-id]')).map(el => {
+        const rect = el.getBoundingClientRect()
+        return { id: el.dataset.sectionId ?? '', top: rect.top, height: rect.height }
+      })
+
+      const currentIds = previewIdsRef.current ?? state.baseIds
+      const insertIndex = computeDropIndex(rows, currentIds, state.id, event.clientY)
+      const next = moveSectionToIndex(currentIds, state.id, insertIndex)
+      if (next.join('|') !== currentIds.join('|')) {
+        previewIdsRef.current = next
+        setPreviewIds(next)
+      }
+    }
+
+    const handleUp = (event: PointerEvent) => {
+      const state = dragRef.current
+      if (!state || state.pointerId !== event.pointerId) return
+      finishDrag()
+    }
+
+    const handleCancel = () => cancelDrag()
+
+    window.addEventListener('pointermove', handleMove, { passive: false })
+    window.addEventListener('pointerup', handleUp)
+    window.addEventListener('pointercancel', handleCancel)
+    return () => {
+      window.removeEventListener('pointermove', handleMove)
+      window.removeEventListener('pointerup', handleUp)
+      window.removeEventListener('pointercancel', handleCancel)
+    }
+  }, [dragId, finishDrag, cancelDrag])
 
   const openBannerEdit = (banner?: typeof homepage.banners[0]) => {
     setEditingBanner(banner ? { ...banner } : {
@@ -186,7 +349,9 @@ export function AdminHomepagePage() {
             exit={{ opacity: 0, y: -20 }}
             className={cn(
               'fixed top-20 right-6 z-50 flex items-center gap-2 rounded-xl border px-4 py-3 shadow-xl',
-              msg.type === 'success' ? 'border-green/30 bg-green/10 text-green dark:bg-green/20' : 'border-red/30 bg-red/10 text-red dark:bg-red/20'
+              msg.type === 'success'
+                ? 'border-emerald-600/30 bg-emerald-600/10 text-emerald-600'
+                : 'border-red-600/30 bg-red-600/10 text-red-600'
             )}
           >
             {msg.type === 'success' ? <CheckCircle className="h-5 w-5" strokeWidth={2} /> : <AlertCircle className="h-5 w-5" strokeWidth={2} />}
@@ -336,22 +501,43 @@ export function AdminHomepagePage() {
             <Columns className="h-5 w-5 text-gold" strokeWidth={1.75} />
             Seções da Página
           </h3>
-          <span className="text-sm text-stone-mid dark:text-stone-soft">Arraste para reordenar · Clique para editar</span>
+          <span className="text-sm text-stone-mid dark:text-stone-soft">
+            A home pública renderiza estas seções na ordem abaixo · arraste pela alça ou use as setas para reordenar
+          </span>
         </div>
 
-        <div className="space-y-3">
-          {homepage.sections.map((section, index) => (
+        <div ref={listRef} className="space-y-3">
+          {orderedSections.map((section, index) => (
             <motion.div
               key={section.id}
+              data-section-id={section.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
               className={cn(
                 'flex items-center gap-4 p-4 rounded-xl border transition-colors',
-                section.enabled ? 'border-gold/15 bg-white/50' : 'border-gold/5 bg-white/20 opacity-60 dark:bg-noir-3/50'
+                section.enabled ? 'border-gold/15 bg-white/50' : 'border-gold/5 bg-white/20 opacity-60 dark:bg-noir-3/50',
+                dragId === section.id && 'border-gold/60 bg-white/80 shadow-lg shadow-black/10 dark:bg-noir-3/80'
               )}
             >
-              <GripVertical className="h-6 w-6 text-stone-mid cursor-grab" strokeWidth={1.5} />
+              <button
+                type="button"
+                onPointerDown={e => handleDragStart(e, section.id)}
+                onKeyDown={e => {
+                  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    e.preventDefault()
+                    moveSection(section.id, e.key === 'ArrowUp' ? -1 : 1)
+                  }
+                }}
+                aria-label={`Arrastar seção ${section.title}`}
+                title="Arraste para reordenar (ou use as setas do teclado)"
+                className={cn(
+                  'flex h-8 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center rounded text-stone-mid transition-colors hover:text-gold active:cursor-grabbing',
+                  dragId === section.id && 'cursor-grabbing text-gold'
+                )}
+              >
+                <GripVertical className="h-6 w-6" strokeWidth={1.5} />
+              </button>
               <div className="flex items-center gap-3 w-12">
                 {(() => {
                   const sectionDef = SECTION_TYPES.find(t => t.value === section.type)
@@ -371,7 +557,7 @@ export function AdminHomepagePage() {
                   <Badge variant={section.enabled ? 'success' : 'secondary'} size="xs">
                     {section.enabled ? 'Ativa' : 'Oculta'}
                   </Badge>
-                  <Badge variant="default" size="xs" className="ml-auto">Ordem: {section.order}</Badge>
+                  <Badge variant="default" size="xs" className="ml-auto">Ordem: {index + 1}</Badge>
                 </div>
                 <p className="text-sm text-stone-mid dark:text-stone-soft capitalize">{section.type}</p>
               </div>
@@ -380,6 +566,24 @@ export function AdminHomepagePage() {
                   <input type="checkbox" checked={section.enabled} onChange={() => toggleSection(section.id)} className="rounded border-gold/30" />
                   <span className="text-[11px] text-stone-mid">Visível</span>
                 </label>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => moveSection(section.id, -1)}
+                  disabled={index === 0}
+                  aria-label="Mover para cima"
+                >
+                  <ChevronUp className="h-4 w-4" strokeWidth={1.75} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => moveSection(section.id, 1)}
+                  disabled={index === orderedSections.length - 1}
+                  aria-label="Mover para baixo"
+                >
+                  <ChevronDown className="h-4 w-4" strokeWidth={1.75} />
+                </Button>
                 <Button variant="outline" size="sm" onClick={() => openSectionEdit(section)}><Edit className="h-4 w-4" strokeWidth={1.75} /></Button>
               </div>
             </motion.div>
@@ -454,6 +658,50 @@ export function AdminHomepagePage() {
                     <span className="text-sm text-noir dark:text-ivory">Seção Visível</span>
                   </label>
                 </div>
+
+                {editingSection.type === 'products' && (
+                  <div className="space-y-4 border-t border-gold/15 pt-4">
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-noir dark:text-ivory">Origem dos produtos</label>
+                      <select
+                        value={String(editingSection.config.source ?? 'featured')}
+                        onChange={e => setEditingSection({
+                          ...editingSection,
+                          config: { ...editingSection.config, source: e.target.value },
+                        })}
+                        className="w-full px-4 py-2.5 rounded-xl border border-gold/20 bg-white text-noir focus:border-gold focus:ring-2 focus:ring-gold/20 focus:outline-none dark:bg-noir-3 dark:border-gold/30 dark:text-ivory"
+                      >
+                        {PRODUCTS_SOURCES.map(source => (
+                          <option key={source} value={source}>{PRODUCTS_SOURCE_LABELS[source]}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-sm font-medium text-noir dark:text-ivory">Quantidade de produtos</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={24}
+                        value={Number(editingSection.config.limit ?? 8)}
+                        onChange={e => setEditingSection({
+                          ...editingSection,
+                          config: { ...editingSection.config, limit: Number(e.target.value) },
+                        })}
+                        className="w-full px-4 py-2.5 rounded-xl border border-gold/20 bg-white text-noir focus:border-gold focus:ring-2 focus:ring-gold/20 focus:outline-none dark:bg-noir-3 dark:border-gold/30 dark:text-ivory"
+                      />
+                    </div>
+                    <p className="text-[11px] text-stone-mid dark:text-stone-soft">
+                      Esta seção é o ÚNICO bloco de produtos que ela gera. Antes, o componente fixo
+                      renderizava três blocos (mais vendidos, novidades e ofertas) de uma vez.
+                    </p>
+                  </div>
+                )}
+
+                {editingSection.type !== 'products' && (
+                  <p className="text-[11px] text-stone-mid dark:text-stone-soft">
+                    Esta seção não tem opções adicionais de configuração.
+                  </p>
+                )}
                 <div className="pt-4 border-t border-gold/15 flex gap-3 justify-end">
                   <Button variant="outline" onClick={closeSectionEdit}>Cancelar</Button>
                   <Button onClick={handleSectionSave}><Save className="h-4 w-4" strokeWidth={1.75} /> Salvar</Button>

@@ -158,6 +158,14 @@ export interface AppState {
    */
   configHydrated: boolean
   /**
+   * `true` depois que a lista de usuarios foi buscada em `/api/admin/users`.
+   *
+   * A listagem vem do BANCO (fonte de verdade). Antes de hidratar, a tela
+   * mostra um estado de carregamento em vez de "Nenhum usuario encontrado" —
+   * que era o sintoma do bug: um array vazio, nunca populado.
+   */
+  usersHydrated: boolean
+  /**
    * Estado de sessao DERIVADO, usado apenas para renderizar a UI.
    *
    * `token` sumiu: o token vive em um cookie HttpOnly e nao e legivel por
@@ -351,10 +359,11 @@ function clearLegacyAuthStorage(): void {
  * existe no produto.
  *
  * O array `users` abaixo e um cache de UI para a listagem em
- * `/admin/usuarios`. Nao participa de autenticacao nem de autorizacao: o
- * `role` exibido ali reflete o que o servidor devolveu, e nenhuma operacao
- * mutavel depende deste array. A migracao completa de usuarios para API e
- * trabalho da Fase C.
+ * `/admin/usuarios`. Ele e preenchido por `hydrateUsers`, que le
+ * `GET /api/admin/users` — a fonte de verdade e o BANCO. Nao participa de
+ * autenticacao nem de autorizacao: o `role` exibido ali reflete o que o
+ * servidor devolveu, e `updateUser`/`deleteUser` gravam no servidor antes de
+ * mexer no estado local.
  */
 
 export const useAppStore = create<AppState & {
@@ -373,8 +382,15 @@ export const useAppStore = create<AppState & {
   addBanner: (b: Omit<HomepageConfig['banners'][0], 'id'>) => HomepageConfig['banners'][0]
   updateBanner: (id: string, updates: Partial<HomepageConfig['banners'][0]>) => void
   deleteBanner: (id: string) => void
-  updateUser: (id: string, updates: Partial<User>) => void
-  deleteUser: (id: string) => void
+  /**
+   * Carrega a lista de usuarios do servidor (`GET /api/admin/users`).
+   * Unico populador de `users`: a fonte de verdade e o banco.
+   */
+  hydrateUsers: () => Promise<void>
+  /** Atualiza usuario no SERVIDOR e so entao reflete no estado local. */
+  updateUser: (id: string, updates: Partial<User>) => Promise<void>
+  /** Exclui usuario no SERVIDOR e so entao reflete no estado local. */
+  deleteUser: (id: string) => Promise<void>
   addMedia: (m: Omit<MediaFile, 'id' | 'createdAt'>) => MediaFile
   updateMedia: (id: string, updates: Partial<MediaFile>) => void
   deleteMedia: (id: string) => void
@@ -415,6 +431,7 @@ export const useAppStore = create<AppState & {
       stockMovements: [],
       storeConfig: DEFAULT_STORE,
       configHydrated: false,
+      usersHydrated: false,
       auth: { user: null, isAdmin: false, loading: true },
       lastSync: 0,
       ui: { sidebarOpen: false, theme: 'dark' },
@@ -569,16 +586,22 @@ updateCategory: (id, updates) => {
         broadcast('homepage:changed', { action: 'update', homepage: get().homepage })
       },
 
+      /**
+       * Reordena as secoes da homepage.
+       *
+       * `sectionIds` e a nova ordem. Secoes que NAO aparecem na lista sao
+       * preservadas no fim (em vez de sumir): antes, um id faltando apagava a
+       * secao da configuracao. A ordem e reescrita de 1..n para ficar
+       * coerente com os valores salvos pelo editor.
+       */
       reorderHomepageSections: (sectionIds) => {
-        set(state => ({
-          homepage: {
-            ...state.homepage,
-            sections: sectionIds.map((id, i) => {
-              const sec = state.homepage.sections.find(s => s.id === id)
-              return sec ? { ...sec, order: i } : null
-            }).filter(Boolean) as HomepageSection[]
-          }
-        }))
+        set(state => {
+          const byId = new Map(state.homepage.sections.map(s => [s.id, s]))
+          const ordered = sectionIds.map(id => byId.get(id)).filter(Boolean) as HomepageSection[]
+          const missing = state.homepage.sections.filter(s => !sectionIds.includes(s.id))
+          const sections = [...ordered, ...missing].map((s, i) => ({ ...s, order: i + 1 }))
+          return { homepage: { ...state.homepage, sections } }
+        })
         broadcast('homepage:changed', { action: 'reorder', homepage: get().homepage })
       },
 
@@ -689,16 +712,84 @@ updateCategory: (id, updates) => {
         return true
       },
 
-      /** Listagem de usuarios para `/admin/usuarios`. Cache de UI, sem autoridade. */
-      updateUser: (id, updates) => {
-        set(state => ({
-          users: state.users.map(u => u.id === id ? { ...u, ...updates } : u)
-        }))
-        broadcast('users:changed', { action: 'update', user: get().users.find(u => u.id === id) })
+      /**
+       * Carrega a lista de usuarios do BANCO.
+       *
+       * Este era o ponto quebrado da aba "Usuarios": `users` nascia `[]` e
+       * nenhum endpoint o populava — so o `localStorage` (vazio em producao)
+       * escrevia ali. Agora a lista vem de `GET /api/admin/users`, que exige
+       * `role = 'admin'` no banco.
+       *
+       * Semantica:
+       * - 200 com array: substitui a lista inteira (mesmo vazio = banco vazio).
+       * - 401/403/erro/rede: NAO inventa usuario; mantem o que havia e marca
+       *   a hidratacao como concluida para a tela nao ficar travada.
+       */
+      hydrateUsers: async () => {
+        try {
+          const response = await fetch('/api/admin/users', {
+            method: 'GET',
+            credentials: 'include',
+            headers: { 'cache-control': 'no-cache' },
+          })
+          if (!response.ok) {
+            console.warn(`[hydrateUsers] GET /api/admin/users respondeu ${response.status}; mantendo lista atual.`)
+            set({ usersHydrated: true })
+            return
+          }
+          const payload = (await response.json().catch(() => null)) as { data?: User[] } | null
+          if (payload && Array.isArray(payload.data)) {
+            set({ users: payload.data, usersHydrated: true })
+          } else {
+            console.warn('[hydrateUsers] Resposta invalida do servidor; mantendo lista atual.')
+            set({ usersHydrated: true })
+          }
+        } catch {
+          console.warn('[hydrateUsers] Falha de rede ao consultar /api/admin/users; mantendo lista atual.')
+          set({ usersHydrated: true })
+        }
       },
 
-      deleteUser: (id) => {
+      /**
+       * Atualiza usuario no SERVIDOR e so entao reflete no estado local.
+       *
+       * A versao anterior mutava o array local e avisava as outras abas com
+       * `broadcast('users:changed')` — o que fazia a tela "confirmar" uma
+       * alteracao que nunca chegava ao banco (o usuario voltava ao estado
+       * anterior no proximo reload). Agora o servidor e a fonte de verdade: o
+       * estado local so muda depois do `200`.
+       */
+      updateUser: async (id, updates) => {
+        const response = await fetch('/api/admin/users', {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id, ...updates }),
+        })
+        const payload = await readApiPayload<User>(response)
+        if (!response.ok || !payload) {
+          throw new Error(apiErrorMessage(payload, 'Falha ao atualizar usuário no servidor'))
+        }
+        set(state => ({
+          users: state.users.map(u => (u.id === id ? { ...u, ...payload } : u)),
+        }))
+        broadcast('users:changed', { action: 'update', user: payload })
+      },
+
+      /**
+       * Exclui usuario no SERVIDOR e so entao reflete no estado local.
+       * Mesma regra do `updateUser`: nada muda na tela antes do `200`.
+       */
+      deleteUser: async (id) => {
         if (id === 'admin') throw new Error('Não é possível excluir o administrador')
+        const response = await fetch(`/api/admin/users?id=${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          credentials: 'include',
+        })
+        if (!response.ok) {
+          const payload = await readApiPayload<{ id: string }>(response)
+          throw new Error(apiErrorMessage(payload, 'Falha ao excluir usuário no servidor'))
+        }
         set(state => ({ users: state.users.filter(u => u.id !== id) }))
         broadcast('users:changed', { action: 'delete', userId: id })
       },
@@ -926,8 +1017,10 @@ resetToDefaults: () => {
           categories: DEFAULT_CATEGORIES_CONFIG,
           homepage: DEFAULT_HOMEPAGE,
           // Nao recria admins: o reset de conteudo da loja nao pode fabricar
-          // credencial de administracao (S-05).
+          // credencial de administracao (S-05). A lista de usuarios volta do
+          // banco logo abaixo.
           users: [],
+          usersHydrated: false,
           media: [],
           finance: [],
           promotions: [],
@@ -944,6 +1037,8 @@ resetToDefaults: () => {
         // reset de conteudo nao pode deixar a vitrine com os valores padrao
         // enquanto o banco tem os reais.
         void get().hydrateStoreConfig()
+        // A lista de usuarios tambem vive no banco (fonte de verdade).
+        void get().hydrateUsers()
       }
     }),
     {

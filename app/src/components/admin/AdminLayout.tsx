@@ -28,7 +28,7 @@ const ADMIN_MENU = [
 
 export function AdminLayout() {
   const location = useLocation()
-  const { ui, toggleSidebar, auth, logout, storeConfig, products } = useAppStore()
+  const { ui, toggleSidebar, auth, logout, storeConfig, products, hydrateUsers } = useAppStore()
   const { theme, setTheme } = useThemeStore()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -41,6 +41,17 @@ export function AdminLayout() {
     const outOfStock = products.filter(p => p.stock === 0).length
     setNotifications(count + outOfStock)
   }, [storeConfig.lowStockThreshold, products])
+
+  /**
+   * Carrega a lista de usuarios do BANCO uma vez ao entrar no painel.
+   *
+   * Antes, `users` era um array vazio que nada populava: a aba "Usuarios"
+   * mostrava "Nenhum usuario encontrado" mesmo com clientes cadastrados. A
+   * listagem vem de `GET /api/admin/users` (exige `role = 'admin'` no banco).
+   */
+  useEffect(() => {
+    void hydrateUsers()
+  }, [hydrateUsers])
 
   const handleLogout = () => {
     // Revoga a sessao no servidor antes de sair da tela. O store tambem limpa

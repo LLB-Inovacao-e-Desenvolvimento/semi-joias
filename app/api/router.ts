@@ -1,6 +1,7 @@
 import * as adminCategories from '../server/api/admin/categories.js'
 import * as adminProducts from '../server/api/admin/products.js'
 import * as adminSession from '../server/api/admin/session.js'
+import * as adminUsers from '../server/api/admin/users.js'
 import * as authForgotPassword from '../server/api/auth/forgot-password.js'
 import * as authLogin from '../server/api/auth/login.js'
 import * as authLogout from '../server/api/auth/logout.js'
@@ -43,6 +44,7 @@ const routes: Record<string, RouteModule> = {
   '/api/admin/session': adminSession,
   '/api/admin/products': adminProducts,
   '/api/admin/categories': adminCategories,
+  '/api/admin/users': adminUsers,
   '/api/sync/stream': syncStream,
 }
 

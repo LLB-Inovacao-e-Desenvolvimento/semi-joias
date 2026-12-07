@@ -20,14 +20,23 @@ const BENEFITS = [
   { icon: 'badge', title: 'Garantia', text: 'Suporte pós-venda dedicado.' },
 ] as const
 
-export function BenefitsSection() {
+/**
+ * Titulo configuravel pelo admin (`homepage.sections[].title`).
+ * Sem ele, vale o texto original do site.
+ */
+interface BenefitsSectionProps {
+  title?: string
+}
+
+export function BenefitsSection({ title }: BenefitsSectionProps) {
   const reduce = useReducedMotion()
+  const heading = title && title.trim().length > 0 ? title.trim() : 'Uma experiência acima de tudo'
 
   return (
     <section className="container-lux py-20 md:py-24" aria-labelledby="beneficios-title">
       <SectionTitle
         eyebrow="Por que escolher"
-        title="Uma experiência acima de tudo"
+        title={heading}
       />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
         {BENEFITS.map((benefit, i) => {
