@@ -551,7 +551,7 @@ export function ProductPage() {
           >
             Você também pode gostar
           </h2>
-          <ProductGrid products={related} />
+          <ProductGrid products={related} fullBleedPhoto />
         </section>
       )}
 

@@ -23,7 +23,7 @@ export function FeaturedProducts() {
             description="As peças que conquistaram nossos clientes."
             align="left"
           />
-          <ProductGridShopee products={bestSellers} sectionTitle="Mais vendidos" />
+          <ProductGridShopee products={bestSellers} sectionTitle="Mais vendidos" fullBleedPhoto />
         </div>
       </section>
 
@@ -34,7 +34,7 @@ export function FeaturedProducts() {
           description="As peças mais recentes da nossa coleção."
           align="left"
         />
-        <ProductGridShopee products={news} sectionTitle="Novidades" />
+        <ProductGridShopee products={news} sectionTitle="Novidades" fullBleedPhoto />
         <div className="mt-12 text-center">
           <Button to="/novidades" variant="outline">
             Ver todas as novidades
@@ -54,7 +54,7 @@ export function FeaturedProducts() {
               description="Preços especiais por tempo limitado."
               align="left"
             />
-            <ProductGridShopee products={promotions} sectionTitle="Ofertas" />
+            <ProductGridShopee products={promotions} sectionTitle="Ofertas" fullBleedPhoto />
             <div className="mt-12 text-center">
               <Button to="/ofertas" variant="gold">
                 Ver todas as ofertas

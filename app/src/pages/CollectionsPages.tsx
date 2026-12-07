@@ -35,7 +35,7 @@ export function NewsPage() {
           As peças mais recentes da nossa coleção.
         </p>
       </motion.div>
-      <ProductGrid products={news} />
+      <ProductGrid products={news} fullBleedPhoto />
     </div>
   )
 }
@@ -71,7 +71,7 @@ export function OffersPage() {
           Preços especiais por tempo limitado.
         </p>
       </motion.div>
-      <ProductGrid products={offers} />
+      <ProductGrid products={offers} fullBleedPhoto />
     </div>
   )
 }

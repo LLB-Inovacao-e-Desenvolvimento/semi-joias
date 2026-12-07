@@ -6,10 +6,12 @@ export function ProductGrid({
   products,
   loading,
   emptyMessage,
+  fullBleedPhoto = false,
 }: {
   products: Product[]
   loading?: boolean
   emptyMessage?: string
+  fullBleedPhoto?: boolean
 }) {
   if (loading) return <GridSkeleton />
 
@@ -27,7 +29,7 @@ export function ProductGrid({
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
       {products.map((p, i) => (
-        <ProductCard key={p.id} product={p} index={i} />
+        <ProductCard key={p.id} product={p} index={i} fullBleedPhoto={fullBleedPhoto} />
       ))}
     </div>
   )

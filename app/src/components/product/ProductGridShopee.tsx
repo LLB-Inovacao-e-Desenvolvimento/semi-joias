@@ -10,6 +10,7 @@ interface ProductGridShopeeProps {
   emptyMessage?: string
   sectionTitle?: string
   showScrollHint?: boolean
+  fullBleedPhoto?: boolean
 }
 
 function EmptyGrid({ emptyMessage }: { emptyMessage?: string }) {
@@ -28,6 +29,7 @@ export function ProductGridShopee({
   loading,
   emptyMessage,
   sectionTitle,
+  fullBleedPhoto = false,
 }: ProductGridShopeeProps) {
   const reduce = useReducedMotion()
 
@@ -61,7 +63,13 @@ export function ProductGridShopee({
         >
           {products.map((product, index) => (
             <div key={product.id} role="listitem" className="min-w-0">
-              <ProductCard product={product} index={index} compact entrance="mount" />
+              <ProductCard
+                product={product}
+                index={index}
+                compact
+                entrance="mount"
+                fullBleedPhoto={fullBleedPhoto}
+              />
             </div>
           ))}
         </div>

@@ -34,7 +34,7 @@ export function CategoriesSection() {
                 to={`/${cat.id}`}
                 className="group flex h-full flex-col overflow-hidden rounded-3xl border hairline bg-white/70 shadow-[0_2px_20px_rgba(13,13,13,0.05)] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-gold/40 hover:shadow-[0_14px_44px_rgba(13,13,13,0.12)] dark:bg-noir-2/70 dark:shadow-[0_2px_20px_rgba(0,0,0,0.4)] dark:hover:shadow-[0_14px_44px_rgba(0,0,0,0.5)]"
               >
-                <div className="relative aspect-[4/3] shrink-0 overflow-hidden">
+                <div className="relative aspect-[4/5] shrink-0 overflow-hidden">
                   <img
                     src={cat.image}
                     srcSet={srcSetFor(cat.image)}
@@ -42,7 +42,7 @@ export function CategoriesSection() {
                     alt={cat.name}
                     loading="lazy"
                     decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105"
+                    className="h-full w-full object-cover object-center transition-transform duration-[1.2s] ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105"
                   />
                   <span className="absolute top-4 left-4 rounded-full bg-noir/60 px-3 py-1 text-[10px] font-medium tracking-[0.18em] text-ivory uppercase backdrop-blur-sm">
                     {count} {count === 1 ? 'produto' : 'produtos'}

@@ -380,7 +380,7 @@ export function CatalogPage({ initialCategory }: { initialCategory?: string }) {
         </aside>
 
         <div>
-          <ProductGridShopee products={products} showScrollHint={false} />
+          <ProductGridShopee products={products} showScrollHint={false} fullBleedPhoto />
         </div>
       </div>
 

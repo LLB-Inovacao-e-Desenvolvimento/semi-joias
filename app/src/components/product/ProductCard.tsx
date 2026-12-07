@@ -24,6 +24,8 @@ interface ProductCardProps {
    * `mount`: anima na montagem (grades que ja controlam a animacao).
    */
   entrance?: 'view' | 'mount'
+  /** Preenche toda a area 4:5 do card, sem padding ou moldura na fotografia. */
+  fullBleedPhoto?: boolean
 }
 
 const EASE = [0.16, 1, 0.3, 1] as const
@@ -37,7 +39,13 @@ const EASE = [0.16, 1, 0.3, 1] as const
  * `mt-auto`, entao todos os cards da mesma linha alinham botoes e valores
  * mesmo quando a descricao e curta.
  */
-export function ProductCard({ product, index = 0, compact = false, entrance = 'view' }: ProductCardProps) {
+export function ProductCard({
+  product,
+  index = 0,
+  compact = false,
+  entrance = 'view',
+  fullBleedPhoto = false,
+}: ProductCardProps) {
   const addItem = useCartStore((s) => s.addItem)
   const favorites = useFavoritesStore()
   const openQuickView = useQuickViewStore((s) => s.open)
@@ -114,14 +122,15 @@ export function ProductCard({ product, index = 0, compact = false, entrance = 'v
             alt={product.name}
             secondarySrc={hasSecondImage ? product.images[1] : undefined}
             focus={focus}
-            blend
+            blend={!fullBleedPhoto}
+            objectFit={fullBleedPhoto ? 'cover' : 'contain'}
             srcSet={srcSetFor(product.thumbnail)}
             sizes={
               compact
                 ? '(min-width: 1280px) 220px, (min-width: 1024px) 240px, (min-width: 640px) 160px, 45vw'
                 : '(min-width: 1024px) 250px, (min-width: 640px) 30vw, 45vw'
             }
-            imgClassName={compact ? 'p-1' : 'p-1.5'}
+            imgClassName={fullBleedPhoto ? undefined : compact ? 'p-1' : 'p-1.5'}
           />
         </Link>
 
